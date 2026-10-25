@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+fc.csv
+forecast.csv
+.DS_Store

@@ -1,0 +1,3 @@
+# Download and save today's forecasts every morning at 08:30 (China time) so that later forecasts can use the
+# earlier issues. 每天 08:30 下载并保存当天预报，供之后的预报使用往期报文。
+30 8 * * * /usr/bin/env lft-et update --file /path/to/places.txt >> /path/to/lft_et_update.log 2>&1

@@ -1,0 +1,35 @@
+{
+ "family": "lftc",
+ "lags": 6,
+ "config": {
+  "width": 128,
+  "layers": 3,
+  "heads": 4,
+  "dropout": 0.1,
+  "lr": 0.0024877287671383076,
+  "weight_decay": 0.0001,
+  "optimizer": "Adam",
+  "scheduler": "cosine_warmup",
+  "warmup_epochs": 3,
+  "batch_size": 256,
+  "max_epochs": 60,
+  "patience": 15
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "quantiles": [],
+ "training": "all 448 rice stations, targets 2015-03 to 2020-12; fixed number of epochs = median(best_epoch+1) of the 2020-fold runs",
+ "epochs": [
+  17,
+  17,
+  17
+ ],
+ "train_sequences": [
+  824113,
+  824113,
+  824113
+ ]
+}

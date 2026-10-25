@@ -1,0 +1,5 @@
+# one county or city per line / 每行一个县市
+武汉
+江陵
+南昌
+长沙

@@ -1,0 +1,23 @@
+{
+ "package": "lft-rice-et 1.0.0",
+ "history_effect": {
+  "note": "2020, models trained on 2015-03 to 2018-12; RMSE in mm/d",
+  "full_model_all_stations": 0.7520077228546143,
+  "current_issue_model_all_stations": 0.7647593021392822,
+  "lft_with_6_earlier_issues_sample": 0.7799529433250427,
+  "lft_with_3_earlier_issues_sample": 0.7846519947052002,
+  "lft_with_1_earlier_issue_sample": 0.7980846762657166
+ },
+ "stations": 30,
+ "sequences": 10652,
+ "input_x_mismatches": 0,
+ "input_text_mismatches": 0,
+ "check_inputs": "model inputs rebuilt by this package from the raw public messages vs the inputs of the training pipeline (all 2020 issue dates)",
+ "current_issue_only_mismatches": 0,
+ "current_issue_only_sequences": 10652,
+ "check_models": "models of the 2020 evaluation (trained on 2015-03 to 2018-12; point and quantile LFT, three seeds each) run through this package vs their 2020 test predictions",
+ "max_abs_diff_point_mm": 1.4781951904296875e-05,
+ "max_abs_diff_quantiles_mm": 1.3828277587890625e-05,
+ "released_models_valid": true,
+ "note": "differences of order 1e-5 mm/d come from the coordinates in lft_et/data/places.csv being rounded to 4 decimals"
+}
