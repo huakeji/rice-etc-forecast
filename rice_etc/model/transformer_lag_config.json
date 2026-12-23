@@ -1,5 +1,5 @@
 {
- "family": "lftc",
+ "family": "transformer_lag",
  "lags": 6,
  "config": {
   "width": 128,
@@ -23,9 +23,9 @@
  "quantiles": [],
  "training": "all 448 rice stations, targets 2015-03 to 2020-12; fixed number of epochs = median(best_epoch+1) of the 2020-fold runs",
  "epochs": [
-  17,
-  17,
-  17
+  21,
+  21,
+  21
  ],
  "train_sequences": [
   824113,

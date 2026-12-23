@@ -8,12 +8,12 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-os.environ.setdefault("LFT_ET_HOME", tempfile.mkdtemp())
+os.environ.setdefault("RICE_ETC_HOME", tempfile.mkdtemp())
 
-from lft_et import Forecaster, Message, Places, archive, build_sequence, rain_level  # noqa: E402
-from lft_et import weather_cn  # noqa: E402
-from lft_et.weather_cn import ForecastUnavailable, _wind, parse_15d, parse_7d, to_message  # noqa: E402
-from lft_et import cli  # noqa: E402
+from rice_etc import Forecaster, Message, Places, archive, build_sequence, rain_level  # noqa: E402
+from rice_etc import weather_cn  # noqa: E402
+from rice_etc.weather_cn import ForecastUnavailable, _wind, parse_15d, parse_7d, to_message  # noqa: E402
+from rice_etc import cli  # noqa: E402
 
 
 def re_first_high(page):
@@ -86,7 +86,7 @@ class PageTime(unittest.TestCase):
 
 class Offline(unittest.TestCase):
     def test_offline_never_searches(self):
-        from lft_et import service
+        from rice_etc import service
         orig = weather_cn.search
         weather_cn.search = lambda *a, **k: (_ for _ in ()).throw(AssertionError("network used"))
         try:
@@ -161,20 +161,20 @@ class Forecast(unittest.TestCase):
         season = out.rice_season == 1
         off = self.fc.forecast(self.place.model_station(), issue, msgs, kc={7: (1.1, 0)})
         self.assertTrue(off.etc.isna().all())                  # outside the crop season: no ETc
-        from lft_et.service import read_kc
+        from rice_etc.service import read_kc
         kc = read_kc(ROOT / "examples/kc_other_crop.csv")
         self.assertEqual(kc[7], (1.15, 1))
         self.assertTrue(np.allclose(out.etc[season], out.kc[season] * out.eto[season], atol=0.02))
         self.assertEqual(out.attrs["earlier_issues"], 6)
-        self.assertEqual(out.attrs["model"], "lft")
+        self.assertEqual(out.attrs["model"], "transformer_lag")
 
     def test_current_issue_only_uses_fallback_model(self):
         _, issue, msgs = example()
         out = self.fc.forecast(self.place.model_station(), issue, {issue: msgs[issue]})
         self.assertEqual(out.attrs["earlier_issues"], 0)
-        self.assertIn("lftc", self.fc.families)
-        self.assertEqual(out.attrs["model"], "lftc")
-        self.assertEqual(sorted(self.fc.families), ["lft", "lftc", "lftq"])
+        self.assertIn("transformer_current", self.fc.families)
+        self.assertEqual(out.attrs["model"], "transformer_current")
+        self.assertEqual(sorted(self.fc.families), ["transformer_current", "transformer_lag", "transformer_lag_quantile"])
         for f in self.fc.families:
             self.assertEqual(len(self.fc.families[f][2]), 3)
 

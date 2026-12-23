@@ -44,7 +44,7 @@ def _get(url: str, timeout: float = 15) -> str:
         ctx = ssl.create_default_context(cafile=certifi.where())
     except ImportError:
         ctx = ssl.create_default_context()
-    if os.environ.get("LFT_ET_INSECURE_TLS") == "1":   # explicit opt-out only, for broken CA set-ups
+    if os.environ.get("RICE_ETC_INSECURE_TLS") == "1":   # explicit opt-out only, for broken CA set-ups
         ctx = ssl._create_unverified_context()
     for attempt in range(3):   # retry transient network errors
         try:

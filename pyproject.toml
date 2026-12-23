@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "lft-rice-et"
+name = "rice-etc-forecast"
 version = "1.0.0"
 description = "Seven-day reference and rice evapotranspiration forecasts for Chinese counties from weather.com.cn public forecasts"
 readme = "README.md"
@@ -13,10 +13,10 @@ authors = [{name = "Keji Hua"}]
 dependencies = ["numpy>=1.24", "pandas>=2.0", "torch>=2.1", "certifi"]
 
 [project.scripts]
-lft-et = "lft_et.cli:main"
+rice-etc = "rice_etc.cli:main"
 
 [tool.setuptools]
-packages = ["lft_et"]
+packages = ["rice_etc"]
 
 [tool.setuptools.package-data]
-lft_et = ["data/*.csv", "model/*.json", "model/*.pt"]
+rice_etc = ["data/*.csv", "model/*.json", "model/*.pt"]

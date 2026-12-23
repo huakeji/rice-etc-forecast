@@ -62,7 +62,7 @@ def weather_code(place: Place, online: bool = True) -> str:
     if key in _codes():
         return _codes()[key]
     if not online:
-        raise LookupError(f"no cached weather.com.cn code for {place.name}; run `lft-et update {place.name}` first")
+        raise LookupError(f"no cached weather.com.cn code for {place.name}; run `rice-etc update {place.name}` first")
     hits = []
     for q in (place.name, place.name_en):   # the Chinese-name search of weather.com.cn misses some cities; pinyin as fallback
         if q and not hits:
@@ -175,7 +175,7 @@ def forecast(place: Place, issue: date | None = None, download: bool = True, kc:
     issue = issue or weather_cn.china_today()
     msgs = archive.window(code, issue)
     if issue not in msgs:
-        raise FileNotFoundError(f"no saved forecast of {place.name} for {issue}; run without --offline or `lft-et update` first")
+        raise FileNotFoundError(f"no saved forecast of {place.name} for {issue}; run without --offline or `rice-etc update` first")
     out = forecaster().forecast(place.model_station(), issue, msgs, kc=place.kc if kc is None else kc)
     out.insert(0, "place", place.name)
     out.attrs.update(place=place)

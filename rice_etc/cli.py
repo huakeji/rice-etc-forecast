@@ -1,12 +1,12 @@
 """Command line / 命令行.
 
-  lft-et forecast 江陵                  seven-day forecast for a county or city (downloads today's forecast)
-  lft-et forecast 江陵 武汉 --out fc.csv several places, saved as CSV
-  lft-et update --file places.txt       download and save today's forecasts only (run daily, e.g. from cron)
-  lft-et search jiangling               look up places and weather.com.cn codes
-  lft-et site --name 示范区 --lat 30.3 --lon 112.2 --alt 30 --code 101200802
+  rice-etc forecast 江陵                  seven-day forecast for a county or city (downloads today's forecast)
+  rice-etc forecast 江陵 武汉 --out fc.csv several places, saved as CSV
+  rice-etc update --file places.txt       download and save today's forecasts only (run daily, e.g. from cron)
+  rice-etc search jiangling               look up places and weather.com.cn codes
+  rice-etc site --name 示范区 --lat 30.3 --lon 112.2 --alt 30 --code 101200802
                                         a site outside the station list
-  lft-et json --input messages.json     forecasts from your own messages (no download)
+  rice-etc json --input messages.json     forecasts from your own messages (no download)
 Add --lang en for English output (default: Chinese).
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ def _header(df: pd.DataFrame, lang: str) -> str:
                      f"{t['zone']} {p.rice_zone} | {t['kcst']} {p.kc_station} ({p.kc_distance_km:.0f} {t['km']})")
         lines += [f"  ! {n[lang] if isinstance(n, dict) else n}" for n in p.notes]
     lines.append(f"{t['issues']}: {df.attrs.get('earlier_issues', 0)}/6 | {t['model']}: "
-                 f"{t['full'] if df.attrs.get('model') == 'lft' else t['cur']}")
+                 f"{t['full'] if df.attrs.get('model') == 'transformer_lag' else t['cur']}")
     if df.attrs.get("unknown_text_share", 0) > 0.2:
         lines.append(f"  ! {t['unknown']}: {df.attrs['unknown_text_share']:.0%}")
     return "\n".join(lines)
@@ -63,7 +63,7 @@ def _places(a) -> list:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="lft-et", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="rice-etc", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("forecast", "update"):

@@ -1,18 +1,18 @@
 [
  {
-  "model": "lft_s0",
+  "model": "transformer_lag_s0",
   "check": "release network vs training network on 2020 inputs of 40 stations",
   "sequences": 14039,
   "max_abs_diff_mm": 0.0
  },
  {
-  "model": "lft_s1",
+  "model": "transformer_lag_s1",
   "check": "release network vs training network on 2020 inputs of 40 stations",
   "sequences": 14039,
   "max_abs_diff_mm": 0.0
  },
  {
-  "model": "lft_s2",
+  "model": "transformer_lag_s2",
   "check": "release network vs training network on 2020 inputs of 40 stations",
   "sequences": 14039,
   "max_abs_diff_mm": 0.0

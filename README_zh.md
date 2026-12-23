@@ -1,15 +1,15 @@
-# lft-rice-et：输入县市名，得到未来 7 天参考作物蒸散量与水稻需水量
+# rice-etc-forecast：输入县市名，得到未来 7 天参考作物蒸散量与水稻需水量
 
 [English](README.md) | 中文
 
-`lft-rice-et` 自动抓取中国天气网（weather.com.cn）的城市公众天气预报，预报当天及之后 6 天的：
+`rice-etc-forecast` 自动抓取中国天气网（weather.com.cn）的城市公众天气预报，预报当天及之后 6 天的：
 - 参考作物蒸散量 ET₀（FAO-56/ASCE 短参考面）；
 - 5%–95% 预报区间；
 - 水稻需水量 ETc = Kc × ET₀（标准充分供水条件）。
 
 使用时只需输入县市名。站点坐标、海拔、气候区和水稻逐月 Kc 都已配置好，预报时不需要任何气象观测资料。
 
-输出示例（用 `examples/example_messages.json` 中的合成示例报文运行 `lft-et json --input examples/example_messages.json`；实际使用时运行 `lft-et forecast 武汉`；下面只摘录第一个地点的前几行）：
+输出示例（用 `examples/example_messages.json` 中的合成示例报文运行 `rice-etc json --input examples/example_messages.json`；实际使用时运行 `rice-etc forecast 武汉`；下面只摘录第一个地点的前几行）：
 
 ```text
 地点: 武汉 湖北 (30.60N, 114.05E, 24 m) | 代表站 57494 | 稻作区 R2 | Kc 取自 57494 (0 公里)
@@ -24,19 +24,19 @@
 需要 Python 3.10 及以上。只用 CPU 即可，不需要 GPU。
 
 ```bash
-pip install git+https://github.com/huakeji/lft-rice-et.git
+pip install git+https://github.com/huakeji/rice-etc-forecast.git
 # 或者
-git clone https://github.com/huakeji/lft-rice-et.git && cd lft-rice-et && pip install .
+git clone https://github.com/huakeji/rice-etc-forecast.git && cd rice-etc-forecast && pip install .
 ```
 
 ## 使用
 
 ```bash
-lft-et forecast 武汉                    # 抓取今天的预报，输出 7 天 ET0、区间和水稻 ETc
-lft-et forecast 江陵 南昌 --out fc.csv  # 一次多个地点，结果另存为 CSV（也可存为 .json）
-lft-et forecast 南昌 --lang en          # 英文输出
-lft-et search jiangling                 # 查询地点（支持中文和拼音）
-lft-et update --file places.txt         # 只抓取并保存当天预报，适合每天定时运行
+rice-etc forecast 武汉                    # 抓取今天的预报，输出 7 天 ET0、区间和水稻 ETc
+rice-etc forecast 江陵 南昌 --out fc.csv  # 一次多个地点，结果另存为 CSV（也可存为 .json）
+rice-etc forecast 南昌 --lang en          # 英文输出
+rice-etc search jiangling                 # 查询地点（支持中文和拼音）
+rice-etc update --file places.txt         # 只抓取并保存当天预报，适合每天定时运行
 ```
 
 **地点名称**
@@ -46,32 +46,32 @@ lft-et update --file places.txt         # 只抓取并保存当天预报，适�
 
 **往期报文**
 - 中国天气网每天发布一次 15 天预报，同一天会被前几天的预报反复预报。模型同时使用当天的预报和前 6 天对同一日期的预报。
-- 中国天气网不保存历史预报，所以每次抓到的预报都会保存在本地，默认路径是 `~/.lft_et`，可用环境变量 `LFT_ET_HOME` 修改。
+- 中国天气网不保存历史预报，所以每次抓到的预报都会保存在本地，默认路径是 `~/.rice_etc`，可用环境变量 `RICE_ETC_HOME` 修改。
 - 第一次使用时还没有往期报文，程序自动改用专门训练的当期报文模型，误差约高 1.7%。
 - 有 3 天往期报文时，误差比有全部 6 期往期报文时约高 0.6%；连续运行 6 天后即有全部往期报文（依据见 `VERIFICATION.json` 的 `history_effect`）。
 
 建议每天定时运行 `update`，例子见 `examples/crontab.txt`：
 
 ```text
-30 8 * * * lft-et update --file /path/to/places.txt
+30 8 * * * rice-etc update --file /path/to/places.txt
 ```
 
-**站点表以外的地点**：给出经纬度、海拔和中国天气网编码（编码可用 `lft-et search` 查到）。气候区、稻作区和 Kc 取最近的水稻站。
+**站点表以外的地点**：给出经纬度、海拔和中国天气网编码（编码可用 `rice-etc search` 查到）。气候区、稻作区和 Kc 取最近的水稻站。
 
 ```bash
-lft-et site --name 示范区 --lat 30.35 --lon 112.20 --alt 30 --code 101200802
+rice-etc site --name 示范区 --lat 30.35 --lon 112.20 --alt 30 --code 101200802
 ```
 
 **其他作物或自定义 Kc**：提供一个包含 `month, Kc[, season]` 三列的 CSV 文件，例子见 `examples/kc_other_crop.csv`。
 
 ```bash
-lft-et forecast 武汉 --kc-file examples/kc_other_crop.csv
+rice-etc forecast 武汉 --kc-file examples/kc_other_crop.csv
 ```
 
 **自备报文、不联网**：报文格式见 `examples/example_messages.json`。
 
 ```bash
-lft-et json --input examples/example_messages.json
+rice-etc json --input examples/example_messages.json
 ```
 
 **命令行参数**
@@ -91,7 +91,7 @@ lft-et json --input examples/example_messages.json
 **Python 调用**
 
 ```python
-from lft_et import locate, forecast
+from rice_etc import locate, forecast
 place = locate("江陵")              # 坐标、海拔、气候区、稻作区、Kc
 table = forecast(place)             # 抓取今天的预报，返回 pandas DataFrame
 print(table[["valid_date", "eto", "eto_q05", "eto_q95", "etc"]])
@@ -112,12 +112,12 @@ print(table[["valid_date", "eto", "eto_q05", "eto_q95", "etc"]])
 ## 模型与精度
 
 **模型**
-- 滞后融合 Transformer（LFT）：把当天预报和前 6 天对同一日期的预报，按日期用注意力融合。
+- 滞后融合 Transformer（Transformer+lag）：把当天预报和前 6 天对同一日期的预报，按日期用注意力融合。
 - 点预报：3 个训练种子取平均。
 - 预报区间：同一网络加 7 个分位数输出，3 个种子。
 - 训练数据：六大稻区（梅方权等 1988 年的一级稻作区）448 个水稻站，2015 年 3 月至 2020 年 12 月的公众预报，目标值是由站点观测计算的 ET₀。
 
-**精度**：用同一配置、只用 2018 年以前数据训练的模型，在 2020 年做样本外检验。检验分两类站点：315 个训练站，以及 133 个从未参与训练的站点（随机抽取全部站点的 30%）。
+**精度**：用同一配置、只用 2018 年以前数据训练的模型，在 2020 年做样本外检验。检验分两类站点：315 个训练站，以及 133 个从未参与训练的站点。
 
 | 指标 | 训练站 | 未参与训练的站点 |
 |---|---|---|
@@ -126,7 +126,6 @@ print(table[["valid_date", "eto", "eto_q05", "eto_q95", "etc"]])
 | Nash–Sutcliffe 效率系数 | 0.79 | 0.79 |
 | 90% 区间实际覆盖率 | 88.5% | 87.4% |
 
-- 水稻季 ETc 误差 1.08 mm/d；7 天累计 ETc 误差约 16%。
 - 详细说明见 [MODEL_CARD_zh.md](MODEL_CARD_zh.md)。`VERIFICATION.json` 记录了程序包与训练流程的逐项核验结果。
 
 ## 注意事项

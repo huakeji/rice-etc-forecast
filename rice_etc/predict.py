@@ -1,9 +1,9 @@
 """Seven-day ETo and rice ETc forecasts from public weather messages.
 
 Models (three training seeds each, averaged):
-  lft  - lag-fusion Transformer, current issue + the six earlier issues for the same dates (point forecast);
-  lftc - the same network trained with the current issue only, used when no earlier issue is available;
-  lftq - the lag-fusion Transformer with seven quantile outputs (5-95%); quantiles are sorted per seed, then averaged.
+  transformer_lag  - lag-fusion Transformer, current issue + the six earlier issues for the same dates (point forecast);
+  transformer_current - the same network trained with the current issue only, used when no earlier issue is available;
+  transformer_lag_quantile - the lag-fusion Transformer with seven quantile outputs (5-95%); quantiles are sorted per seed, then averaged.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ class Forecaster:
     def __init__(self, model_dir: str | Path = PKG / "model", quantiles: bool = True, threads: int = 2):
         torch.set_num_threads(threads)
         model_dir = Path(model_dir)
-        fams = ["lft"] + (["lftc"] if (model_dir / "lftc_config.json").exists() else []) + (["lftq"] if quantiles else [])
+        fams = ["transformer_lag"] + (["transformer_current"] if (model_dir / "transformer_current_config.json").exists() else []) + (["transformer_lag_quantile"] if quantiles else [])
         self.families = {f: load_family(model_dir, f) for f in fams}
 
     def _run_seeds(self, family: str, x: np.ndarray, c: np.ndarray) -> list[np.ndarray]:
@@ -39,17 +39,17 @@ class Forecaster:
     def predict_arrays(self, x: np.ndarray, c: np.ndarray) -> dict:
         """x [N,7,36], c [N,7,15] -> ETo (mm d-1) for leads 1..7 and quantiles [N,7,7]."""
         n_prev = (x[:, 0, AVAIL] > 0.5).sum(1)
-        eto = np.mean(self._run_seeds("lft", x, c), 0)
-        model = np.full(len(x), "lft", dtype=object)
-        if "lftc" in self.families and (n_prev == 0).any():
+        eto = np.mean(self._run_seeds("transformer_lag", x, c), 0)
+        model = np.full(len(x), "transformer_lag", dtype=object)
+        if "transformer_current" in self.families and (n_prev == 0).any():
             k = n_prev == 0
-            eto[k] = np.mean(self._run_seeds("lftc", x[k], c[k]), 0)
-            model[k] = "lftc"
+            eto[k] = np.mean(self._run_seeds("transformer_current", x[k], c[k]), 0)
+            model[k] = "transformer_current"
         out = {"eto": np.clip(eto, 0, None), "earlier_issues": n_prev, "model": model}
-        if "lftq" in self.families:
-            q = np.mean([np.sort(o, axis=-1) for o in self._run_seeds("lftq", x, c)], 0)
+        if "transformer_lag_quantile" in self.families:
+            q = np.mean([np.sort(o, axis=-1) for o in self._run_seeds("transformer_lag_quantile", x, c)], 0)
             out["eto_quantiles"] = np.clip(q, 0, None)
-        out["unknown_text_share"] = self.families["lft"][0].unknown_share(c)
+        out["unknown_text_share"] = self.families["transformer_lag"][0].unknown_share(c)
         return out
 
     def forecast(self, station: Station, issue: date, messages: dict[date, Message], kc: dict | None = None) -> pd.DataFrame:

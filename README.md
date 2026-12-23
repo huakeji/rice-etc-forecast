@@ -1,15 +1,15 @@
-# lft-rice-et: seven-day reference and rice evapotranspiration forecasts for any county in China
+# rice-etc-forecast: seven-day reference and rice evapotranspiration forecasts for any county in China
 
 English | [中文](README_zh.md)
 
-`lft-rice-et` downloads the public city forecast of weather.com.cn (中国天气网) and forecasts, for the issue day and the following six days:
+`rice-etc-forecast` downloads the public city forecast of weather.com.cn (中国天气网) and forecasts, for the issue day and the following six days:
 - reference evapotranspiration ETo (FAO-56/ASCE short reference);
 - 5–95% forecast intervals;
 - standard-condition rice evapotranspiration ETc = Kc × ETo.
 
 You only enter a county or city name. Station coordinates, altitude, climate zone and monthly rice crop coefficients are configured, and no weather observation is needed at forecast time.
 
-Example output (the synthetic example messages in `examples/example_messages.json`, run with `lft-et json --input examples/example_messages.json --lang en`; in practice run `lft-et forecast Wuhan`; excerpt of the first place):
+Example output (the synthetic example messages in `examples/example_messages.json`, run with `rice-etc json --input examples/example_messages.json --lang en`; in practice run `rice-etc forecast Wuhan`; excerpt of the first place):
 
 ```text
 Place: 武汉 湖北 (30.60N, 114.05E, 24 m) | station 57494 | rice zone R2 | Kc from station 57494 (0 km)
@@ -24,18 +24,18 @@ place issue_date  lead valid_date  eto  eto_q05 ... eto_q95     kc  rice_season 
 Python 3.10 or later. A CPU is sufficient; no GPU is needed.
 
 ```bash
-pip install git+https://github.com/huakeji/lft-rice-et.git
+pip install git+https://github.com/huakeji/rice-etc-forecast.git
 # or
-git clone https://github.com/huakeji/lft-rice-et.git && cd lft-rice-et && pip install .
+git clone https://github.com/huakeji/rice-etc-forecast.git && cd rice-etc-forecast && pip install .
 ```
 
 ## Usage
 
 ```bash
-lft-et forecast 武汉 --lang en             # download today's forecast; 7-day ETo, intervals and rice ETc
-lft-et forecast jiangling nanchang --out fc.csv --lang en   # several places (Chinese names or pinyin); CSV or .json
-lft-et search jiangling                    # look up places and weather.com.cn codes
-lft-et update --file places.txt            # download and save today's forecasts only (run daily)
+rice-etc forecast 武汉 --lang en             # download today's forecast; 7-day ETo, intervals and rice ETc
+rice-etc forecast jiangling nanchang --out fc.csv --lang en   # several places (Chinese names or pinyin); CSV or .json
+rice-etc search jiangling                    # look up places and weather.com.cn codes
+rice-etc update --file places.txt            # download and save today's forecasts only (run daily)
 ```
 
 **Place names**
@@ -45,32 +45,32 @@ lft-et update --file places.txt            # download and save today's forecasts
 
 **Earlier issues**
 - weather.com.cn issues a 15-day forecast every day, so each date is forecast several times before it arrives. The model uses today's forecast together with the forecasts of the six previous days for the same dates.
-- weather.com.cn does not keep past forecasts online, so every download is saved locally (default `~/.lft_et`; set `LFT_ET_HOME` to change it).
+- weather.com.cn does not keep past forecasts online, so every download is saved locally (default `~/.rice_etc`; set `RICE_ETC_HOME` to change it).
 - On the first day there is no earlier issue yet. A model trained on the current issue only is then used automatically, with an error about 1.7% higher.
 - With three saved days the error is about 0.6% above that with all six earlier issues, which are available after six days of updates (see `history_effect` in `VERIFICATION.json`).
 
 Run `update` once a day (see `examples/crontab.txt`):
 
 ```text
-30 8 * * * lft-et update --file /path/to/places.txt
+30 8 * * * rice-etc update --file /path/to/places.txt
 ```
 
-**Sites outside the station list**: give latitude, longitude, altitude and the weather.com.cn code (from `lft-et search`). The climate zone, rice zone and Kc come from the nearest rice station.
+**Sites outside the station list**: give latitude, longitude, altitude and the weather.com.cn code (from `rice-etc search`). The climate zone, rice zone and Kc come from the nearest rice station.
 
 ```bash
-lft-et site --name demo --lat 30.35 --lon 112.20 --alt 30 --code 101200802 --lang en
+rice-etc site --name demo --lat 30.35 --lon 112.20 --alt 30 --code 101200802 --lang en
 ```
 
 **Other crops or your own Kc**: a CSV with columns `month, Kc[, season]` (example `examples/kc_other_crop.csv`).
 
 ```bash
-lft-et forecast 武汉 --kc-file examples/kc_other_crop.csv
+rice-etc forecast 武汉 --kc-file examples/kc_other_crop.csv
 ```
 
 **Your own messages, no download**: message format in `examples/example_messages.json`.
 
 ```bash
-lft-et json --input examples/example_messages.json
+rice-etc json --input examples/example_messages.json
 ```
 
 **Command-line options**
@@ -90,7 +90,7 @@ Exit status is 1 if any place fails, so scheduled jobs can detect problems.
 **Python**
 
 ```python
-from lft_et import locate, forecast
+from rice_etc import locate, forecast
 place = locate("江陵")              # coordinates, altitude, climate zone, rice zone, Kc
 table = forecast(place)             # downloads today's forecast; pandas DataFrame
 print(table[["valid_date", "eto", "eto_q05", "eto_q95", "etc"]])
@@ -111,12 +111,12 @@ The header lists the place, the number of earlier issues available and the model
 ## Models and accuracy
 
 **Models**
-- Lag-fusion Transformer (LFT): today's forecast and the six earlier forecasts for each date are pooled by attention.
+- Lag-fusion Transformer (Transformer+lag): today's forecast and the six earlier forecasts for each date are pooled by attention.
 - Point forecast: mean of three training seeds.
 - Intervals: the same network with seven quantile outputs, three seeds.
 - Training data: public forecasts from March 2015 to December 2020 at the 448 rice stations of China's six rice zones (first-level rice cropping regions of Mei et al., 1988), with ETo targets computed from station observations.
 
-**Accuracy**: the same configuration trained only on data before 2019 and tested out of sample in 2020, at 315 training stations and at 133 stations never used in training (30% of the stations, drawn at random).
+**Accuracy**: the same configuration trained only on data before 2019 and tested out of sample in 2020, at 315 training stations and at 133 stations never used in training.
 
 | Metric | Training stations | Stations not used in training |
 |---|---|---|
@@ -125,7 +125,6 @@ The header lists the place, the number of earlier issues available and the model
 | Nash–Sutcliffe efficiency | 0.79 | 0.79 |
 | Coverage of the 90% interval | 88.5% | 87.4% |
 
-- Rice ETc RMSE 1.08 mm d⁻¹ over the rice seasons; about 16% error on seven-day totals.
 - Details in [MODEL_CARD.md](MODEL_CARD.md). `VERIFICATION.json` records the end-to-end check of this package against the training pipeline.
 
 ## Notes

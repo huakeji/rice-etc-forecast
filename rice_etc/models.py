@@ -36,7 +36,7 @@ class Encoder:
         return float((self.ids(c)[:, :, :2] == 0).mean())
 
 
-class LFT(nn.Module):
+class TransformerLag(nn.Module):
     """Lag-fusion Transformer: issue tokens of the current and earlier issues are pooled by masked attention per
     valid day, day-level context is added, and a Transformer encoder runs across the seven valid days."""
 
@@ -92,13 +92,13 @@ class LFT(nn.Module):
 
 
 def load_family(model_dir: str | Path, family: str):
-    """Load encoder and all seed checkpoints of a model family ('lft' point model or 'lftq' quantile model)."""
+    """Load encoder and all seed checkpoints of a model family ('transformer_lag' point model or 'transformer_lag_quantile' quantile model)."""
     model_dir = Path(model_dir)
     enc = Encoder(model_dir / f"{family}_encoder.json")
     meta = json.loads((model_dir / f"{family}_config.json").read_text())
     nets = []
     for seed in meta["seeds"]:
-        net = LFT(enc, meta["config"])
+        net = TransformerLag(enc, meta["config"])
         net.load_state_dict(torch.load(model_dir / f"{family}_s{seed}.pt", map_location="cpu"))
         net.eval()
         nets.append(net)

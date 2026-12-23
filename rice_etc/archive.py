@@ -2,8 +2,8 @@
 
 The models also read the six previous issues for each forecast date, which weather.com.cn does not keep online.
 Every download is therefore saved as <home>/messages/<weather code>/<issue date>.json, and later forecasts for the
-same place reuse the saved issues. Run `lft-et update <places>` once a day (e.g. from cron) to keep the archive
-complete; the home folder is ~/.lft_et unless the environment variable LFT_ET_HOME is set.
+same place reuse the saved issues. Run `rice-etc update <places>` once a day (e.g. from cron) to keep the archive
+complete; the home folder is ~/.rice_etc unless the environment variable RICE_ETC_HOME is set.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from .features import Message
 
 
 def home() -> Path:
-    return Path(os.environ.get("LFT_ET_HOME", Path.home() / ".lft_et"))
+    return Path(os.environ.get("RICE_ETC_HOME", Path.home() / ".rice_etc"))
 
 
 def _path(code: str, issue: date) -> Path:
