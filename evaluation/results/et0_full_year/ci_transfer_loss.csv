@@ -1,0 +1,15 @@
+model,way,tl_pct,lo,hi
+Transformer+lag,national,1.6599,-2.5018,5.7548
+Transformer+lag,scratch,3.1502,-0.9399,7.2845
+Transformer+lag,ft,1.9924,-2.1599,6.1416
+gru,national,1.2922,-2.8733,5.3707
+gru,scratch,2.6327,-1.3527,6.552
+gru,ft,1.4524,-2.7892,5.4695
+mlp,national,0.959,-3.2569,5.0385
+mlp,scratch,3.4303,-0.7857,7.5712
+mlp,ft,1.6879,-2.5034,5.7967
+cbm,national,1.6139,-2.4903,5.5882
+cbm,scratch,3.3147,-0.8856,7.3955
+cbm,ft,1.8691,-2.2875,5.8014
+hgb,national,2.5739,-1.6386,6.7415
+hgb,scratch,2.9056,-1.3501,6.9523

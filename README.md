@@ -67,6 +67,8 @@ Irrigation scheduling also requires effective rainfall, field water depth and pe
 
 In 2020, daily ETo RMSE averaged 0.756 mm/day at 315 training stations and 0.768 mm/day at 133 held-out stations. These runs used training data through 2018 and validation data from 2019. The distributed models use data through 2020 from all 448 stations. The [model card](MODEL_CARD.md) describes the split, interval coverage and performance on high-demand days.
 
+The [evaluation folder](evaluation/README.md) holds the evaluation and figure scripts, the station split, monthly crop coefficients, calendar matches and summary results.
+
 [VERIFICATION.json](VERIFICATION.json) records comparisons with the original processing pipeline. To run the local tests, use `python -m unittest tests/test_basic.py` in the repository.
 
 The downloader reads weather.com.cn pages over HTTPS. Check the provider's terms before scheduling requests. Changes to the page layout or vocabulary can affect downloads and text recognition.

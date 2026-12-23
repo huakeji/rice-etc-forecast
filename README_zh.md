@@ -67,6 +67,8 @@ print(table[["valid_date", "eto", "eto_q05", "eto_q95", "etc"]])
 
 2020 年检验中，315 个训练站和 133 个留出站的逐日 ET₀ 均方根误差分别为 0.756 和 0.768 mm/d。评价模型使用 2015 年 3 月至 2018 年 12 月的数据训练，用 2019 年数据验证。随软件提供的模型使用全部 448 站截至 2020 年底的资料重新训练。站点划分、区间覆盖率和高需水日表现见[模型卡](MODEL_CARD_zh.md)。
 
+[evaluation 目录](evaluation/README.md)提供评价与作图脚本、站点划分、逐月作物系数、日历匹配记录和汇总结果。
+
 [VERIFICATION.json](VERIFICATION.json) 记录了软件与原始处理流程的对比结果。可在仓库目录运行 `python -m unittest tests/test_basic.py` 执行本地测试。
 
 程序通过 HTTPS 读取中国天气网预报。设置定时下载前请核对数据提供方的使用条款。网页结构或天气用语变化会影响报文解析。

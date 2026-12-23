@@ -1,0 +1,115 @@
+model,stations,reference,msess,n
+Transformer+lag,all,climatology,0.41419,1109290
+Transformer+lag,all,persistence,0.58778,1109290
+Transformer+lag,train,climatology,0.42062,780402
+Transformer+lag,train,persistence,0.59425,780402
+Transformer+lag,holdout,climatology,0.39887,328888
+Transformer+lag,holdout,persistence,0.57211,328888
+GRU,all,climatology,0.39857,1109290
+GRU,all,persistence,0.57679,1109290
+GRU,train,climatology,0.40385,780402
+GRU,train,persistence,0.5825,780402
+GRU,holdout,climatology,0.386,328888
+GRU,holdout,persistence,0.56294,328888
+CBM,all,climatology,0.39106,1109290
+CBM,all,persistence,0.5715,1109290
+CBM,train,climatology,0.39757,780402
+CBM,train,persistence,0.57811,780402
+CBM,holdout,climatology,0.37556,328888
+CBM,holdout,persistence,0.55551,328888
+MLP,all,climatology,0.40281,1109290
+MLP,all,persistence,0.57977,1109290
+MLP,train,climatology,0.40688,780402
+MLP,train,persistence,0.58462,780402
+MLP,holdout,climatology,0.39314,328888
+MLP,holdout,persistence,0.56803,328888
+Transformer,all,climatology,0.39507,1109290
+Transformer,all,persistence,0.57433,1109290
+Transformer,train,climatology,0.40181,780402
+Transformer,train,persistence,0.58107,780402
+Transformer,holdout,climatology,0.37904,328888
+Transformer,holdout,persistence,0.55799,328888
+GRU+lag,all,climatology,0.40705,1109290
+GRU+lag,all,persistence,0.58275,1109290
+GRU+lag,train,climatology,0.41395,780402
+GRU+lag,train,persistence,0.58957,780402
+GRU+lag,holdout,climatology,0.39063,328888
+GRU+lag,holdout,persistence,0.56624,328888
+CBM+lag,all,climatology,0.40636,1109290
+CBM+lag,all,persistence,0.58227,1109290
+CBM+lag,train,climatology,0.41204,780402
+CBM+lag,train,persistence,0.58824,780402
+CBM+lag,holdout,climatology,0.39284,328888
+CBM+lag,holdout,persistence,0.56782,328888
+MLP+lag,all,climatology,0.39621,1109290
+MLP+lag,all,persistence,0.57513,1109290
+MLP+lag,train,climatology,0.40085,780402
+MLP+lag,train,persistence,0.5804,780402
+MLP+lag,holdout,climatology,0.38516,328888
+MLP+lag,holdout,persistence,0.56235,328888
+Transformer+lag (equal-weight pooling),all,climatology,0.40585,1109290
+Transformer+lag (equal-weight pooling),all,persistence,0.58191,1109290
+Transformer+lag (equal-weight pooling),train,climatology,0.41268,780402
+Transformer+lag (equal-weight pooling),train,persistence,0.58869,780402
+Transformer+lag (equal-weight pooling),holdout,climatology,0.38959,328888
+Transformer+lag (equal-weight pooling),holdout,persistence,0.5655,328888
+Transformer+lag (recency pooling),all,climatology,0.39997,1109290
+Transformer+lag (recency pooling),all,persistence,0.57777,1109290
+Transformer+lag (recency pooling),train,climatology,0.40784,780402
+Transformer+lag (recency pooling),train,persistence,0.5853,780402
+Transformer+lag (recency pooling),holdout,climatology,0.3812,328888
+Transformer+lag (recency pooling),holdout,persistence,0.55953,328888
+Transformer+lag (no issue-age embedding),all,climatology,0.40945,1109290
+Transformer+lag (no issue-age embedding),all,persistence,0.58444,1109290
+Transformer+lag (no issue-age embedding),train,climatology,0.4147,780402
+Transformer+lag (no issue-age embedding),train,persistence,0.5901,780402
+Transformer+lag (no issue-age embedding),holdout,climatology,0.39696,328888
+Transformer+lag (no issue-age embedding),holdout,persistence,0.57075,328888
+Transformer+lag (no revision features),all,climatology,0.40954,1109290
+Transformer+lag (no revision features),all,persistence,0.5845,1109290
+Transformer+lag (no revision features),train,climatology,0.41623,780402
+Transformer+lag (no revision features),train,persistence,0.59118,780402
+Transformer+lag (no revision features),holdout,climatology,0.39359,328888
+Transformer+lag (no revision features),holdout,persistence,0.56835,328888
+HGB,all,climatology,0.36231,1109290
+HGB,all,persistence,0.55127,1109290
+HGB,train,climatology,0.37275,780402
+HGB,train,persistence,0.56072,780402
+HGB,holdout,climatology,0.33744,328888
+HGB,holdout,persistence,0.52838,328888
+HGB+lag,all,climatology,0.39508,1109290
+HGB+lag,all,persistence,0.57433,1109290
+HGB+lag,train,climatology,0.40337,780402
+HGB+lag,train,persistence,0.58217,780402
+HGB+lag,holdout,climatology,0.37534,328888
+HGB+lag,holdout,persistence,0.55536,328888
+HS-cal,all,climatology,0.22987,1109290
+HS-cal,all,persistence,0.45808,1109290
+HS-cal,train,climatology,0.25618,780402
+HS-cal,train,persistence,0.47909,780402
+HS-cal,holdout,climatology,0.16721,328888
+HS-cal,holdout,persistence,0.40721,328888
+PMT-cal,all,climatology,0.25986,1109290
+PMT-cal,all,persistence,0.47918,1109290
+PMT-cal,train,climatology,0.27321,780402
+PMT-cal,train,persistence,0.49102,780402
+PMT-cal,holdout,climatology,0.22805,328888
+PMT-cal,holdout,persistence,0.45051,328888
+PMT,all,climatology,0.17753,1109290
+PMT,all,persistence,0.42125,1109290
+PMT,train,climatology,0.17251,780402
+PMT,train,persistence,0.42049,780402
+PMT,holdout,climatology,0.1895,328888
+PMT,holdout,persistence,0.42308,328888
+climatology,all,climatology,0.0,1109290
+climatology,all,persistence,0.29632,1109290
+climatology,train,climatology,0.0,780402
+climatology,train,persistence,0.29968,780402
+climatology,holdout,climatology,0.0,328888
+climatology,holdout,persistence,0.28819,328888
+persistence,all,climatology,-0.4211,1109290
+persistence,all,persistence,0.0,1109290
+persistence,train,climatology,-0.42792,780402
+persistence,train,persistence,0.0,780402
+persistence,holdout,climatology,-0.40486,328888
+persistence,holdout,persistence,0.0,328888

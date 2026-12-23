@@ -1,0 +1,103 @@
+a,b,stations,leads,rmse_a_minus_b,lo95,hi95,blocks,gain_kept
+GRU,Transformer+lag,train,1-7,0.01083,0.00696,0.01489,122,
+GRU,Transformer+lag,train,1-3,0.00499,0.00145,0.00864,122,
+GRU,Transformer+lag,train,4-7,0.01464,0.00951,0.01979,122,
+GRU,Transformer+lag,holdout,1-7,0.00817,0.00133,0.01451,81,
+GRU,Transformer+lag,holdout,1-3,0.00372,-0.00198,0.00933,81,
+GRU,Transformer+lag,holdout,4-7,0.0111,0.00374,0.01886,81,
+CBM,Transformer+lag,train,1-7,0.01488,0.0107,0.01901,122,
+CBM,Transformer+lag,train,1-3,0.00808,0.00385,0.01204,122,
+CBM,Transformer+lag,train,4-7,0.01931,0.01492,0.02372,122,
+CBM,Transformer+lag,holdout,1-7,0.01474,0.00968,0.01975,81,
+CBM,Transformer+lag,holdout,1-3,0.01039,0.00471,0.01623,81,
+CBM,Transformer+lag,holdout,4-7,0.01764,0.01205,0.02297,81,
+MLP,Transformer+lag,train,1-7,0.00889,0.00426,0.01355,122,
+MLP,Transformer+lag,train,1-3,0.0077,0.00346,0.01207,122,
+MLP,Transformer+lag,train,4-7,0.0097,0.00414,0.01527,122,
+MLP,Transformer+lag,holdout,1-7,0.00366,-0.00272,0.01077,81,
+MLP,Transformer+lag,holdout,1-3,0.0022,-0.00482,0.00838,81,
+MLP,Transformer+lag,holdout,4-7,0.00463,-0.00336,0.01238,81,
+HGB,Transformer+lag,train,1-7,0.03061,0.02427,0.03677,122,
+HGB,Transformer+lag,train,1-3,0.01255,0.00676,0.0177,122,
+HGB,Transformer+lag,train,4-7,0.04228,0.03497,0.04919,122,
+HGB,Transformer+lag,holdout,1-7,0.03829,0.02728,0.04879,81,
+HGB,Transformer+lag,holdout,1-3,0.02267,0.01179,0.03278,81,
+HGB,Transformer+lag,holdout,4-7,0.04856,0.03764,0.05981,81,
+HGB+lag,Transformer+lag,train,1-7,0.01118,0.00605,0.01602,122,
+HGB+lag,Transformer+lag,train,1-3,0.00201,-0.00272,0.00679,122,
+HGB+lag,Transformer+lag,train,4-7,0.01711,0.01186,0.02245,122,
+HGB+lag,Transformer+lag,holdout,1-7,0.01488,0.00527,0.02338,81,
+HGB+lag,Transformer+lag,holdout,1-3,0.00877,-0.00127,0.01766,81,
+HGB+lag,Transformer+lag,holdout,4-7,0.01892,0.00948,0.02769,81,
+HS-cal,Transformer+lag,train,1-7,0.10059,0.08926,0.11169,122,
+HS-cal,Transformer+lag,train,1-3,0.10208,0.08917,0.1154,122,
+HS-cal,Transformer+lag,train,4-7,0.09999,0.08769,0.11182,122,
+HS-cal,Transformer+lag,holdout,1-7,0.13603,0.10305,0.17447,81,
+HS-cal,Transformer+lag,holdout,1-3,0.13503,0.09759,0.17382,81,
+HS-cal,Transformer+lag,holdout,4-7,0.13711,0.10236,0.178,81,
+PMT-cal,Transformer+lag,train,1-7,0.09072,0.07958,0.10205,122,
+PMT-cal,Transformer+lag,train,1-3,0.09056,0.07746,0.10284,122,
+PMT-cal,Transformer+lag,train,4-7,0.09117,0.07959,0.10245,122,
+PMT-cal,Transformer+lag,holdout,1-7,0.10236,0.07716,0.12938,81,
+PMT-cal,Transformer+lag,holdout,1-3,0.10052,0.07405,0.12856,81,
+PMT-cal,Transformer+lag,holdout,4-7,0.10391,0.07953,0.13258,81,
+PMT,Transformer+lag,train,1-7,0.14744,0.12419,0.17657,122,
+PMT,Transformer+lag,train,1-3,0.15149,0.12518,0.18159,122,
+PMT,Transformer+lag,train,4-7,0.14527,0.12275,0.1715,122,
+PMT,Transformer+lag,holdout,1-7,0.12383,0.09411,0.15313,81,
+PMT,Transformer+lag,holdout,1-3,0.12327,0.09057,0.15554,81,
+PMT,Transformer+lag,holdout,4-7,0.12459,0.09629,0.15324,81,
+Transformer,Transformer+lag,train,1-7,0.01217,0.00875,0.01527,122,
+Transformer,Transformer+lag,train,1-3,0.00743,0.00413,0.01098,122,
+Transformer,Transformer+lag,train,4-7,0.01528,0.01154,0.019,122,
+Transformer,Transformer+lag,holdout,1-7,0.01257,0.00708,0.01796,81,
+Transformer,Transformer+lag,holdout,1-3,0.01055,0.00494,0.01637,81,
+Transformer,Transformer+lag,holdout,4-7,0.01394,0.00816,0.01987,81,
+GRU,GRU+lag,train,1-7,0.00651,0.00299,0.00997,122,
+GRU,GRU+lag,train,1-3,0.00604,0.00288,0.0091,122,
+GRU,GRU+lag,train,4-7,0.00684,0.00281,0.01105,122,
+GRU,GRU+lag,holdout,1-7,0.00294,-0.00315,0.00896,81,
+GRU,GRU+lag,holdout,1-3,0.00242,-0.00349,0.00815,81,
+GRU,GRU+lag,holdout,4-7,0.00329,-0.00347,0.01015,81,
+CBM,CBM+lag,train,1-7,0.0093,0.00518,0.01339,122,
+CBM,CBM+lag,train,1-3,0.00144,-0.00248,0.00558,122,
+CBM,CBM+lag,train,4-7,0.01441,0.00964,0.01887,122,
+CBM,CBM+lag,holdout,1-7,0.01091,0.0029,0.01932,81,
+CBM,CBM+lag,holdout,1-3,0.00448,-0.00488,0.01401,81,
+CBM,CBM+lag,holdout,4-7,0.01515,0.00722,0.02337,81,
+MLP,MLP+lag,train,1-7,-0.00386,-0.00797,9e-05,122,
+MLP,MLP+lag,train,1-3,0.0047,0.00149,0.00806,122,
+MLP,MLP+lag,train,4-7,-0.00937,-0.01469,-0.00382,122,
+MLP,MLP+lag,holdout,1-7,-0.00503,-0.01111,0.0011,81,
+MLP,MLP+lag,holdout,1-3,0.00464,-0.0006,0.01009,81,
+MLP,MLP+lag,holdout,4-7,-0.01131,-0.01943,-0.0035,81,
+HGB,HGB+lag,train,1-7,0.01944,0.01676,0.02219,122,
+HGB,HGB+lag,train,1-3,0.01054,0.00818,0.01281,122,
+HGB,HGB+lag,train,4-7,0.02516,0.02173,0.02894,122,
+HGB,HGB+lag,holdout,1-7,0.02341,0.01816,0.02865,81,
+HGB,HGB+lag,holdout,1-3,0.0139,0.00934,0.0185,81,
+HGB,HGB+lag,holdout,4-7,0.02964,0.02348,0.03613,81,
+Transformer+lag (equal-weight pooling),Transformer+lag,train,1-7,0.00516,0.00287,0.00753,122,0.57601
+Transformer+lag (equal-weight pooling),Transformer+lag,train,1-3,0.00203,-0.00052,0.0046,122,0.72709
+Transformer+lag (equal-weight pooling),Transformer+lag,train,4-7,0.0072,0.00479,0.00967,122,0.52853
+Transformer+lag (equal-weight pooling),Transformer+lag,holdout,1-7,0.00591,0.00144,0.01014,81,0.53009
+Transformer+lag (equal-weight pooling),Transformer+lag,holdout,1-3,0.00368,-0.00114,0.00846,81,0.65118
+Transformer+lag (equal-weight pooling),Transformer+lag,holdout,4-7,0.00739,0.0027,0.01178,81,0.47015
+Transformer+lag (recency pooling),Transformer+lag,train,1-7,0.00829,0.00559,0.01119,122,0.31914
+Transformer+lag (recency pooling),Transformer+lag,train,1-3,0.01056,0.0072,0.01422,122,-0.42123
+Transformer+lag (recency pooling),Transformer+lag,train,4-7,0.00684,0.00381,0.00985,122,0.5522
+Transformer+lag (recency pooling),Transformer+lag,holdout,1-7,0.01121,0.00601,0.01724,81,0.1082
+Transformer+lag (recency pooling),Transformer+lag,holdout,1-3,0.01461,0.00817,0.02229,81,-0.38525
+Transformer+lag (recency pooling),Transformer+lag,holdout,4-7,0.00901,0.00364,0.01472,81,0.35394
+Transformer+lag (no issue-age embedding),Transformer+lag,train,1-7,0.00386,0.00154,0.00635,122,0.68299
+Transformer+lag (no issue-age embedding),Transformer+lag,train,1-3,0.00185,-0.00058,0.00417,122,0.75107
+Transformer+lag (no issue-age embedding),Transformer+lag,train,4-7,0.00517,0.00255,0.00772,122,0.66149
+Transformer+lag (no issue-age embedding),Transformer+lag,holdout,1-7,0.00122,-0.00248,0.00468,81,0.90293
+Transformer+lag (no issue-age embedding),Transformer+lag,holdout,1-3,-0.00182,-0.00582,0.00152,81,1.17212
+Transformer+lag (no issue-age embedding),Transformer+lag,holdout,4-7,0.00321,-0.00036,0.0068,81,0.76981
+Transformer+lag (no revision features),Transformer+lag,train,1-7,0.00285,0.00045,0.00521,122,0.76567
+Transformer+lag (no revision features),Transformer+lag,train,1-3,0.0012,-0.00139,0.00388,122,0.83893
+Transformer+lag (no revision features),Transformer+lag,train,4-7,0.00393,0.00126,0.0064,122,0.74255
+Transformer+lag (no revision features),Transformer+lag,holdout,1-7,0.00337,-0.00163,0.00837,81,0.73184
+Transformer+lag (no revision features),Transformer+lag,holdout,1-3,0.00261,-0.0024,0.00755,81,0.75219
+Transformer+lag (no revision features),Transformer+lag,holdout,4-7,0.00388,-0.0018,0.00886,81,0.72175

@@ -1,0 +1,6 @@
+scenario,site,year,lead,available_forecast_dates,missing_ec,plateau_removed,low_et_removed,nonfinite_input_removed,monthly_screen_removed,closure_removed,retained,preclosure_retained,accounting_balance
+screen_on,Jurong,2018,1,153,0,13,0,0,0,80,60,140,0
+screen_on,Jurong,2019,1,142,0,0,0,0,0,52,90,142,0
+screen_on,Jurong,2020,1,152,0,4,6,0,57,42,43,85,0
+screen_on,Changling,2019,1,141,2,0,0,0,0,64,75,139,0
+screen_on,Changling,2020,1,152,9,0,0,0,0,62,81,143,0
