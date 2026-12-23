@@ -40,9 +40,9 @@ The distributed weights use 824,113 seven-day sequences from all 448 stations be
 | Kling–Gupta efficiency | 0.84 | 0.83 |
 | RMSE of seven-day totals (mm) | 3.29 | 3.45 |
 | Coverage of daily 90% intervals | 88.5% | 87.4% |
-| Coverage on each station's highest 10% of ETo days | 81% | 78% |
+| Coverage on each station's highest 10% of ETo days | 80.5% | 78.0% |
 
-The daily RMSE values summarize individual training runs. A separate [check of averaged forecasts](VERIFICATION.json) across all stations found an RMSE of 0.752 mm/day with all seven issues and 0.765 mm/day with the current issue alone.
+Daily RMSE and interval coverage are averages of the metrics from three training runs. A separate [check of averaged forecasts](VERIFICATION.json) across all stations found an RMSE of 0.752 mm/day with all seven issues and 0.765 mm/day with the current issue alone.
 
 ## Applying the forecasts
 
