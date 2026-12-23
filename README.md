@@ -1,139 +1,74 @@
-# rice-etc-forecast: seven-day reference and rice evapotranspiration forecasts for any county in China
+# Seven-day forecasts of reference and rice evapotranspiration in China
 
-English | [中文](README_zh.md)
+English | [Chinese](README_zh.md)
 
-`rice-etc-forecast` downloads the public city forecast of weather.com.cn (中国天气网) and forecasts, for the issue day and the following six days:
-- reference evapotranspiration ETo (FAO-56/ASCE short reference);
-- 5–95% forecast intervals;
-- standard-condition rice evapotranspiration ETc = Kc × ETo.
+`rice-etc-forecast` uses public weather forecasts from weather.com.cn to estimate daily reference evapotranspiration (ETo) and rice water requirements under adequate water supply (ETc). The forecast starts on the issue date and covers seven days. Each day has a point forecast and seven quantiles.
 
-You only enter a county or city name. Station coordinates, altitude, climate zone and monthly rice crop coefficients are configured, and no weather observation is needed at forecast time.
+## Run the example
 
-Example output (the synthetic example messages in `examples/example_messages.json`, run with `rice-etc json --input examples/example_messages.json --lang en`; in practice run `rice-etc forecast Wuhan`; excerpt of the first place):
-
-```text
-Place: 武汉 湖北 (30.60N, 114.05E, 24 m) | station 57494 | rice zone R2 | Kc from station 57494 (0 km)
-earlier issues available: 6/6 | model: lag-fusion model (current + earlier issues)
-place issue_date  lead valid_date  eto  eto_q05 ... eto_q95     kc  rice_season   etc  etc_q05 ... etc_q95
- 武汉 2020-07-15     1 2020-07-15 4.90     3.13 ...    6.11  1.226            1  6.01     3.84 ...    7.49
-...
-```
-
-## Installation
-
-Python 3.10 or later. A CPU is sufficient; no GPU is needed.
+Use Python 3.10 or later. The models run on a CPU.
 
 ```bash
-pip install git+https://github.com/huakeji/rice-etc-forecast.git
-# or
-git clone https://github.com/huakeji/rice-etc-forecast.git && cd rice-etc-forecast && pip install .
+git clone https://github.com/huakeji/rice-etc-forecast.git
+cd rice-etc-forecast
+python -m pip install .
+rice-etc json --input examples/example_messages.json --lang en --out fc.csv
 ```
 
-## Usage
+The example uses synthetic messages for two locations. The first row for Wuhan gives daily ETo of 4.90 mm and rice ETc of 6.01 mm on 15 July 2020. With a crop coefficient (Kc) of 1.226, the 5th and 95th percentiles of rice ETc are 3.84 and 7.49 mm.
+
+## Get a local forecast
 
 ```bash
-rice-etc forecast 武汉 --lang en             # download today's forecast; 7-day ETo, intervals and rice ETc
-rice-etc forecast jiangling nanchang --out fc.csv --lang en   # several places (Chinese names or pinyin); CSV or .json
-rice-etc search jiangling                    # look up places and weather.com.cn codes
-rice-etc update --file places.txt            # download and save today's forecasts only (run daily)
+rice-etc search wuhan --lang en
+rice-etc forecast wuhan --lang en
+rice-etc forecast jiangling nanchang --lang en --out forecast.csv
+rice-etc update --file examples/places.txt --lang en
 ```
 
-**Place names**
-- Chinese names work with or without 县/市/区 (江陵, 江陵县); pinyin works through the weather.com.cn search.
-- Ambiguous names take `--province 湖北`.
-- A county without its own meteorological station uses the station of its prefecture seat; the output says so.
+The station list supports Chinese place names. Pinyin lookup uses the online search service. For names shared by several locations, supply the province in Chinese with `--province`. For a county without a station, the program reports which prefecture station supplies its location and climate zone.
 
-**Earlier issues**
-- weather.com.cn issues a 15-day forecast every day, so each date is forecast several times before it arrives. The model uses today's forecast together with the forecasts of the six previous days for the same dates.
-- weather.com.cn does not keep past forecasts online, so every download is saved locally (default `~/.rice_etc`; set `RICE_ETC_HOME` to change it).
-- On the first day there is no earlier issue yet. A model trained on the current issue only is then used automatically, with an error about 1.7% higher.
-- With three saved days the error is about 0.6% above that with all six earlier issues, which are available after six days of updates (see `history_effect` in `VERIFICATION.json`).
+Each download goes to `~/.rice_etc`. Set `RICE_ETC_HOME` to change the directory. Run `update` daily to build a six-day history for each place. See [the scheduler example](examples/crontab.txt). The first forecast uses the current issue for the point estimate. As earlier issues accumulate, the model combines the available forecasts for each target date.
 
-Run `update` once a day (see `examples/crontab.txt`):
+| Option | Command | Use |
+|---|---|---|
+| `--file PATH` | forecast, update | Read one place per line. |
+| `--offline` | forecast | Use local names, cached codes and saved forecasts. |
+| `--date YYYY-MM-DD` | forecast | Read a saved issue offline. |
+| `--kc-file PATH` | forecast, site | Supply monthly coefficients with columns `month,Kc` and optional `season` (default 1). |
+| `--out PATH` | forecast, site, json | Save a CSV or JSON table. |
+| `--lang en` | all subcommands | Select English output. The default is Chinese. |
 
-```text
-30 8 * * * rice-etc update --file /path/to/places.txt
-```
-
-**Sites outside the station list**: give latitude, longitude, altitude and the weather.com.cn code (from `rice-etc search`). The climate zone, rice zone and Kc come from the nearest rice station.
+For a field with known coordinates, use the weather service code from `search`. The nearest rice station supplies the default climate zone and crop coefficients.
 
 ```bash
 rice-etc site --name demo --lat 30.35 --lon 112.20 --alt 30 --code 101200802 --lang en
+rice-etc forecast wuhan --kc-file examples/kc_other_crop.csv --lang en
 ```
 
-**Other crops or your own Kc**: a CSV with columns `month, Kc[, season]` (example `examples/kc_other_crop.csv`).
-
-```bash
-rice-etc forecast 武汉 --kc-file examples/kc_other_crop.csv
-```
-
-**Your own messages, no download**: message format in `examples/example_messages.json`.
-
-```bash
-rice-etc json --input examples/example_messages.json
-```
-
-**Command-line options**
-
-| Option | Commands | Meaning |
-|---|---|---|
-| `--province` | forecast, update | province of an ambiguous name (e.g. 江西 or 江西省) |
-| `--file` | forecast, update | text file with one place per line |
-| `--offline` | forecast | use saved forecasts and cached codes only; no network access |
-| `--date YYYY-MM-DD` | forecast | forecast of a saved issue date (implies `--offline`) |
-| `--kc-file` | forecast, site | own crop coefficients (`month, Kc[, season]`) instead of the rice coefficients |
-| `--out file.csv` / `.json` | forecast, site, json | save the table |
-| `--lang zh` / `en` | all | output language (default zh) |
-
-Exit status is 1 if any place fails, so scheduled jobs can detect problems.
-
-**Python**
+### Python
 
 ```python
-from rice_etc import locate, forecast
-place = locate("江陵")              # coordinates, altitude, climate zone, rice zone, Kc
-table = forecast(place)             # downloads today's forecast; pandas DataFrame
+from rice_etc import forecast, locate
+
+table = forecast(locate("wuhan"))
 print(table[["valid_date", "eto", "eto_q05", "eto_q95", "etc"]])
 ```
 
-## Output
+## Read the output
 
-| Column | Meaning |
-|---|---|
-| `issue_date`, `lead`, `valid_date` | issue date, lead (1 = issue day), valid date |
-| `eto` | ETo point forecast (mm d⁻¹) |
-| `eto_q05` … `eto_q95` | ETo quantiles 5, 10, 25, 50, 75, 90, 95% |
-| `kc`, `rice_season` | monthly rice Kc; 1 within the rice season, 0 outside |
-| `etc`, `etc_q05` … `etc_q95` | rice ETc = Kc × ETo and its quantiles, within the rice season only |
+- `issue_date` is the publication date. `valid_date` is the target date, equal to `issue_date` plus `lead` minus one day.
+- `eto` and `etc` give daily ETo and ETc in mm/day. During the crop season (`rice_season = 1`), the program multiplies ETo by the monthly `kc`. Outside that season it leaves ETc blank.
+- Suffixes `_q05`, `_q10`, `_q25`, `_q50`, `_q75`, `_q90` and `_q95` identify percentiles. The central 90% interval covers a single day and treats Kc as fixed.
 
-The header lists the place, the number of earlier issues available and the model used, and any warnings (for example a long distance to the nearest rice station).
+Irrigation scheduling also requires effective rainfall, field water depth and percolation. Check the station and Kc shown in the header when applying a forecast to a field.
 
-## Models and accuracy
+## Evaluation and reuse
 
-**Models**
-- Lag-fusion Transformer (Transformer+lag): today's forecast and the six earlier forecasts for each date are pooled by attention.
-- Point forecast: mean of three training seeds.
-- Intervals: the same network with seven quantile outputs, three seeds.
-- Training data: public forecasts from March 2015 to December 2020 at the 448 rice stations of China's six rice zones (first-level rice cropping regions of Mei et al., 1988), with ETo targets computed from station observations.
+In 2020, daily ETo RMSE averaged 0.756 mm/day at 315 training stations and 0.768 mm/day at 133 held-out stations. These runs used training data through 2018 and validation data from 2019. The distributed models use data through 2020 from all 448 stations. The [model card](MODEL_CARD.md) describes the split, interval coverage and performance on high-demand days.
 
-**Accuracy**: the same configuration trained only on data before 2019 and tested out of sample in 2020, at 315 training stations and at 133 stations never used in training.
+[VERIFICATION.json](VERIFICATION.json) records comparisons with the original processing pipeline. To run the local tests, use `python -m unittest tests/test_basic.py` in the repository.
 
-| Metric | Training stations | Stations not used in training |
-|---|---|---|
-| ETo RMSE (mm d⁻¹, leads 1–7) | 0.756 | 0.768 |
-| Issue day → lead 7 | 0.673 → 0.842 | 0.691 → 0.849 |
-| Nash–Sutcliffe efficiency | 0.79 | 0.79 |
-| Coverage of the 90% interval | 88.5% | 87.4% |
+The downloader reads weather.com.cn pages over HTTPS. Check the provider's terms before scheduling requests. Changes to the page layout or vocabulary can affect downloads and text recognition.
 
-- Details in [MODEL_CARD.md](MODEL_CARD.md). `VERIFICATION.json` records the end-to-end check of this package against the training pipeline.
-
-## Notes
-
-- ETo is reference evapotranspiration and ETc the requirement of a well-watered rice crop. Neither is an irrigation amount, which also depends on rainfall, ponding and percolation.
-- Skill decreases with lead, and the point forecasts underestimate the highest-demand days.
-- Downloading depends on the page layout of weather.com.cn and may need an update if the site changes. Keep the request rate low; public operational services may need permission from the data provider. Downloads use verified HTTPS (CA certificates from `certifi`).
-- The repository contains model weights, station information and crop coefficients only; no forecast archive and no weather observations are distributed.
-
-## Licence and citation
-
-MIT for code and model weights ([LICENSE](LICENSE)). Citation: [CITATION.cff](CITATION.cff).
+The [MIT license](LICENSE) covers the code and weights. See [CITATION.cff](CITATION.cff) for the software citation.

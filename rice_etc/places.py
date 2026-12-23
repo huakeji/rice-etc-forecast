@@ -17,11 +17,12 @@ from pathlib import Path
 import pandas as pd
 
 from .features import Station
+from .language import ZH
 
 DATA = Path(__file__).resolve().parent / "data"
 MODEL_ZONES = {"CC", "SC", "NC", "NEC", "NWC", "QTP"}   # climate zones represented in training
-RICE_ZONES = {"R1": "South China 华南", "R2": "Central China 华中", "R3": "Southwest Plateau 西南高原",
-              "R4": "North China 华北", "R5": "Northeast China 东北", "R6": "Northwest China 西北"}   # rice cropping regions, Mei et al. (1988)
+ZONE_NAMES = ("South China", "Central China", "Southwest Plateau", "North China", "Northeast China", "Northwest China")
+RICE_ZONES = {key: f"{name} {ZH['zone_names'][key]}" for key, name in zip(("R1", "R2", "R3", "R4", "R5", "R6"), ZONE_NAMES)}
 FAR_KM = 150.0
 
 
@@ -54,7 +55,7 @@ def _km(lat1, lon1, lat2, lon2):
 
 def _prov(name: str) -> str:
     n = re.sub(r"\s+", "", str(name or ""))
-    for suf in ("壮族自治区", "回族自治区", "维吾尔自治区", "自治区", "特别行政区", "省", "市"):
+    for suf in ZH["province_suffixes"]:
         if n.endswith(suf) and len(n) > len(suf):
             return n[: -len(suf)]
     return n
@@ -62,7 +63,7 @@ def _prov(name: str) -> str:
 
 def _strip(name: str) -> str:
     n = re.sub(r"\s+", "", str(name))
-    for suf in ("特别行政区", "自治县", "自治州", "地区", "新区", "市", "县", "区", "旗"):
+    for suf in ZH["place_suffixes"]:
         if len(n) > len(suf) and n.endswith(suf):
             return n[: -len(suf)]
     return n
@@ -83,7 +84,7 @@ class Places:
         if province:
             p = p[p.province.map(_prov) == _prov(province)]
         n = re.sub(r"\s+", "", name)
-        for q in (p[p.name == n], p[p.name == _strip(n)], p[p.key == _strip(n)]):   # exact, then without suffix (南昌市 -> 南昌, not 南昌县)
+        for q in (p[p.name == n], p[p.name == _strip(n)], p[p.key == _strip(n)]):   # exact, then without suffix
             if len(q):
                 return q
         return p.iloc[:0]
@@ -98,18 +99,18 @@ class Places:
         if zone is None:
             zone = near.climate_zone
             if climate_zone:
-                notes.append(dict(zh=f"气候区 {climate_zone} 不在训练范围内，改用最近水稻站的 {zone}",
+                notes.append(dict(zh=ZH["notes"]["climate"].format(climate_zone, zone),
                                   en=f"climate zone {climate_zone} not represented in training; using {zone} of the nearest rice station"))
             else:
-                notes.append(dict(zh=f"没有气候区记录，使用最近水稻站的 {zone}", en=f"no climate-zone record; using {zone} of the nearest rice station"))
+                notes.append(dict(zh=ZH["notes"]["missing"].format(zone), en=f"no climate-zone record; using {zone} of the nearest rice station"))
         if dist > FAR_KM:
-            notes.append(dict(zh=f"最近的水稻站在 {dist:.0f} 公里外，稻作区和 Kc 仅供参考",
-                              en=f"nearest rice station is {dist:.0f} km away: rice zone and Kc are only indicative here"))
+            notes.append(dict(zh=ZH["notes"]["far"].format(dist),
+                              en=f"Nearest rice station is {dist:.0f} km away. Check the local rice zone and Kc."))
         return Place(name, province, float(lat), float(lon), float(alt), zone, near.rice_zone, near.station, round(dist, 1),
                      station, weather_code, name_en, self.kc.get(near.station, {}), notes)
 
     def resolve(self, name: str, province: str | None = None, weather_code: str = "") -> Place:
-        """Find a place by its Chinese name (e.g. "江陵", "江陵县"), optionally with the province ("湖北")."""
+        """Find a place by its Chinese name, optionally with the province."""
         q = self.candidates(name, province)
         if len(q) == 0:
             raise KeyError(name)

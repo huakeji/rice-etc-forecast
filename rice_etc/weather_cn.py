@@ -1,13 +1,8 @@
-"""Download the public city forecast of weather.com.cn (中国天气网) and turn it into a forecast message.
+"""Parse the 7-day and 15-day forecasts from weather.com.cn.
 
-A message holds, for keys "1".."15", the weather phrase, the daily maximum and minimum temperature and the
-wind-force text of the issue day ("1") and the following 14 days. Days 1-7 come from the 7-day page
-(www.weather.com.cn/weather/<code>.shtml) and days 8-15 from the 15-day page (.../weather15d/<code>.shtml).
-The wind text is written as in the forecast archive the models were trained on, where everything from the first
-"<" (as in "<3级", below force 3) was dropped: "3-4级转<3级" becomes "3-4级转"; "<3级" and "<3级转3-4级" become "".
-
-Network access is needed, and the parser depends on the page layout of weather.com.cn; if the site changes its
-layout, `fetch_message` raises `ForecastUnavailable` and messages can still be supplied as JSON.
+The issue date is day 1. The short page supplies days 1 to 7 and the
+extended page supplies days 8 to 15. The wind parser uses the same
+truncation rule as the training archive.
 """
 from __future__ import annotations
 
@@ -22,6 +17,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
 from .features import Message
+from .language import WEATHER
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
@@ -87,8 +83,7 @@ def _num(text: str):
 
 
 def _wind(text: str) -> str:
-    """Wind-force text as in the training archive: everything from the first "<" on is dropped
-    ("3-4级转<3级" -> "3-4级转", "<3级" and "<3级转3-4级" -> "")."""
+    """Keep the part before the first less-than sign, as in the training archive."""
     return html_lib.unescape(text or "").split("<")[0].strip()
 
 
@@ -125,7 +120,7 @@ def parse_15d(page: str) -> list[dict]:
         win = re.search(r'<span class="wind1">(.*?)</span>', li, re.S)
         hi = re.search(r"<em>(.*?)</em>", tem.group(1), re.S) if tem else None
         lo = _clean(re.sub(r"<em>.*?</em>", "", tem.group(1))) if tem else ""
-        day = re.search(r"（(\d+)日）", _clean(t.group(1))) if t else None
+        day = re.search(WEATHER["day_pattern"], _clean(t.group(1))) if t else None
         days.append(dict(day=int(day.group(1)) if day else None, weather=_clean(wea.group(1)) if wea else "",
                          high=_num(_clean(hi.group(1))) if hi else None, low=_num(lo.replace("/", "")), wind=_wind(win.group(1)) if win else ""))
     return days
@@ -186,7 +181,7 @@ def fetch_message(code: str, issue: date | None = None, timeout: float = 15, now
     expect7 = [(issue + timedelta(days=k)).day for k in range(7)]
     if len(d7) < 7 or [d["day"] for d in d7] != expect7:
         raise ForecastUnavailable(f"7-day page of {code}: days {[d['day'] for d in d7]} do not match {issue} .. {issue + timedelta(days=6)}")
-    if "今天" not in page7[page7.find('id="7d"'):][:2000] or not _current(page7, issue, now):
+    if WEATHER["today"] not in page7[page7.find('id="7d"'):][:2000] or not _current(page7, issue, now):
         raise ForecastUnavailable(f"7-day page of {code} is dated {page_date(page7)}, not {issue}")
     if any(not d["weather"] or d["high"] is None or d["low"] is None for d in d7):
         raise ForecastUnavailable(f"7-day page of {code}: weather or temperature missing")

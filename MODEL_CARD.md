@@ -1,44 +1,51 @@
-# Model card: rice-etc-forecast 1.0.0
+# Model card for rice-etc-forecast 1.0.0
 
-English | [中文](MODEL_CARD_zh.md)
+English | [Chinese](MODEL_CARD_zh.md)
 
-## Intended use
-Seven-day forecasts of reference evapotranspiration (ETo) and standard-condition rice evapotranspiration (ETc) for counties and cities in China from the public forecasts of weather.com.cn, for irrigation planning, crop-water-demand monitoring and research. The forecasts describe atmospheric evaporative demand and the requirement of a well-watered crop; they are not irrigation amounts and not actual paddy evapotranspiration.
+## What the models forecast
 
-## Inputs
-For an issue date: the forecast issued that day (daily maximum and minimum temperature, weather phrase and wind-force text for the issue day and the next six days) and the forecasts of the six previous days for the same dates, read from the local archive; the latitude, longitude, altitude and climate-zone token of the place. Lead 1 is the issue day.
+For each of seven dates starting on the issue date, the models estimate short-reference evapotranspiration (ETo) in mm/day. The program multiplies ETo by the monthly crop coefficient (Kc) to estimate rice water requirements under adequate water supply. Field water stress can cause actual evapotranspiration to differ from this estimate.
 
-## Models
-| Family | Inputs | Seeds | Parameters | Role |
-|---|---|---|---|---|
-| `transformer_lag` lag-fusion Transformer | current + 6 earlier issues | 3 | 0.75 M trainable | point forecast (mean of seeds, truncated at zero) |
-| `transformer_current` Transformer | current issue only | 3 | 0.75 M trainable | point forecast when no earlier issue is available |
-| `transformer_lag_quantile` lag-fusion Transformer, 7 quantile outputs | current + 6 earlier issues | 3 | 0.75 M trainable | quantiles 5–95% (sorted per seed, then averaged) |
+Inputs include daily maximum and minimum temperatures, weather descriptions and wind-force categories from weather.com.cn, calendar features, coordinates, elevation and climate zone. The lag model aligns forecasts issued on up to seven consecutive days by target date. An attention layer combines the available issues.
 
-All families use the same configuration: width 128, three Transformer layers, four heads, dropout 0.1, weight decay 10⁻⁴, batch 256, learning rate 2.5×10⁻³ with three warm-up epochs and cosine decay (`rice_etc/model/*_config.json`). The architecture was the most accurate of four networks (lag-fusion Transformer, GRU, MLP, CNN–BiLSTM), and the configuration was chosen by a random search; both choices used the 2019 validation year only.
+## Model files
 
-## Training data
-Public forecasts archived from weather.com.cn, and ETo calculated with the standardized ASCE Penman–Monteith equation (short reference) from daily observations of 448 national meteorological stations in China's six rice zones (Tmax, Tmin, relative humidity, 10-m wind adjusted to 2 m, sunshine duration; radiation from sunshine with a = 0.25, b = 0.50). The released models use all stations and valid dates from March 2015 to December 2020 (824,113 seven-day sequences), for a fixed number of epochs taken from the evaluated runs (21 for `transformer_lag` and `transformer_lag_quantile`, 17 for `transformer_current`). Input scaling and text vocabularies are fitted on the same data; unseen weather or wind phrases map to an unknown token.
+| Family | Forecast issues | Trainable parameters per model | Output |
+|---|---|---:|---|
+| `transformer_lag` | Current and up to six earlier | 758,913 | Point estimate with history |
+| `transformer_current` | Current | 758,913 | Point estimate when history is empty |
+| `transformer_lag_quantile` | Current and available history | 759,687 | Percentiles 5, 10, 25, 50, 75, 90 and 95 |
 
-## Evaluation (out of sample, same configuration)
-Models trained on March 2015–December 2018 at 315 stations (early stopping on 2019) and tested in 2020 at these stations and at 133 stations never used in training.
+Each family contains three independently seeded models. The program averages their point estimates. For the separately trained quantile models it sorts each model's seven outputs before averaging corresponding ranks. The program clips negative results to zero. The quantile family also supplies intervals when only the current forecast is available.
 
-| Stations | ETo RMSE (mm d⁻¹) | MAE | NSE | KGE | 7-day cumulative error | 90% interval coverage |
-|---|---|---|---|---|---|---|
-| Training (315) | 0.756 | 0.544 | 0.79 | 0.84 | 17.1% | 0.885 |
-| Not used in training (133) | 0.768 | 0.555 | 0.79 | 0.83 | 17.8% | 0.874 |
+Each network has three Transformer layers, four attention heads and a hidden width of 128. Training used dropout 0.1, weight decay 0.0001, batches of 256 and a learning rate near 0.0025 with three warm-up epochs followed by cosine decay. The [configuration files](rice_etc/model) specify each family.
 
-* By lead: 0.673 / 0.691 mm d⁻¹ on the issue day, rising to 0.842 / 0.849 mm d⁻¹ at lead 7 (training / not used in training); more accurate than station day-of-year climatology and persistence at all leads.
-* By rice zone (rice cropping regions of Mei et al., 1988; all stations): R1 South China 0.80, R2 Central China 0.79, R3 Southwest Plateau 0.72, R4 North China 0.78, R5 Northeast China 0.71, R6 Northwest China 0.73 mm d⁻¹.
-* Current issue only (`transformer_current`): RMSE 1.7% higher than `transformer_lag` with all earlier issues (all stations, 2020).
-* Quantiles: coverage of the 90%, 80% and 50% intervals 0.885, 0.779, 0.487 (training) and 0.874, 0.765, 0.472 (not used in training); on the 10% highest-ETo days of each station the 90% intervals cover 0.81 and 0.78.
+## Training and evaluation
 
-## Crop coefficients
-Station-by-month rice crop coefficients for the 448 rice stations (`rice_etc/data/kc_station_month.csv`), derived from crop water requirement measurements at rice irrigation experiment stations and adjusted to the climate of each station following FAO-56; single-season middle rice and, in the south, late rice. A place uses the coefficients of the nearest rice station.
+Station observations supplied the ETo targets through the standardized ASCE Penman–Monteith equation for short reference vegetation. The calculation used temperature, relative humidity, wind speed adjusted from 10 m to 2 m and solar radiation estimated from sunshine duration (a = 0.25, b = 0.50).
 
-## Limitations
-* Accuracy is limited by the information in the messages, which carry no radiation or humidity. The point forecasts underestimate the highest-demand days (by about 0.9 mm d⁻¹ on the 10% highest-ETo days in 2020), and interval coverage is lower on those days.
-* The quantile model uses the earlier issues; without them its intervals are less reliable.
-* Valid for the message format of weather.com.cn. A change of phrasing increases the share of unknown text tokens, which the command line reports.
-* Places far from the rice stations (the output warns above 150 km) and climates absent from training (for example the Inner Mongolia climate zone, replaced by the zone of the nearest rice station) have not been evaluated.
-* Retraining with years after 2020 is recommended for long-term operational use.
+For the 2020 evaluation, model fitting used March 2015 through December 2018 at 315 stations. Data from 2019 at these stations guided model selection and early stopping. The other 133 stations were held out throughout development. Both groups span the six rice regions of China. This split measures transfer to new stations within those regions.
+
+The distributed weights use 824,113 seven-day sequences from all 448 stations between March 2015 and December 2020. Training ran for 21 epochs for the two lag families and 17 for the current-issue family. Scaling and vocabulary estimation used the same period.
+
+### ETo results in 2020
+
+| Metric | Training stations (315) | Held-out stations (133) |
+|---|---:|---:|
+| Daily RMSE, days 1–7 (mm/day) | 0.756 | 0.768 |
+| Day 1 RMSE (mm/day) | 0.673 | 0.691 |
+| Day 7 RMSE (mm/day) | 0.842 | 0.849 |
+| Daily MAE (mm/day) | 0.544 | 0.555 |
+| Nash–Sutcliffe efficiency | 0.79 | 0.79 |
+| Kling–Gupta efficiency | 0.84 | 0.83 |
+| RMSE of seven-day totals (mm) | 3.29 | 3.45 |
+| Coverage of daily 90% intervals | 88.5% | 87.4% |
+| Coverage on each station's highest 10% of ETo days | 81% | 78% |
+
+The daily RMSE values summarize individual training runs. A separate [check of averaged forecasts](VERIFICATION.json) across all stations found an RMSE of 0.752 mm/day with all seven issues and 0.765 mm/day with the current issue alone.
+
+## Applying the forecasts
+
+The [monthly coefficient table](rice_etc/data/kc_station_month.csv) supplies one rice schedule per station. The program uses the nearest of 448 rice stations and flags distances above 150 km. Check the local planting season and Kc before applying the results to another crop or site. Daily intervals treat both the calendar and Kc as fixed.
+
+Weather messages omit radiation and humidity. On the highest-demand days in 2020, point forecasts underestimated ETo by about 0.9 mm/day across stations. Check interval coverage locally when forecast history is short. The program flags a high share of unfamiliar weather and wind phrases, which can indicate changes in the source vocabulary.

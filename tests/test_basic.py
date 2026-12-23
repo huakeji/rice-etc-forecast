@@ -2,18 +2,29 @@ import json
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout, redirect_stderr
+from io import StringIO
+from unittest.mock import patch
 from datetime import date
 from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-os.environ.setdefault("RICE_ETC_HOME", tempfile.mkdtemp())
+from rice_etc import Forecaster, Message, Places, archive, build_sequence, rain_level
+from rice_etc import weather_cn
+from rice_etc.weather_cn import ForecastUnavailable, _wind, parse_15d, parse_7d, to_message
+from rice_etc import cli
 
-from rice_etc import Forecaster, Message, Places, archive, build_sequence, rain_level  # noqa: E402
-from rice_etc import weather_cn  # noqa: E402
-from rice_etc.weather_cn import ForecastUnavailable, _wind, parse_15d, parse_7d, to_message  # noqa: E402
-from rice_etc import cli  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
+INPUT = json.loads((ROOT / "tests/fixtures/zh.json").read_text(encoding="utf-8"))
+
+
+def setUpModule():
+    folder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(folder.cleanup)
+    env = patch.dict(os.environ, RICE_ETC_HOME=folder.name)
+    env.start()
+    unittest.addModuleCleanup(env.stop)
 
 
 def re_first_high(page):
@@ -30,15 +41,15 @@ def example(i=0):
 
 class Parsing(unittest.TestCase):
     def test_rain_level(self):
-        self.assertEqual(rain_level("晴"), 0.0)
-        self.assertEqual(rain_level("多云转小雨"), 2.0)
-        self.assertEqual(rain_level("暴雨转大暴雨"), 5.0)
+        self.assertEqual(rain_level(INPUT["clear"]), 0.0)
+        self.assertEqual(rain_level(INPUT["cloudy_light"]), 2.0)
+        self.assertEqual(rain_level(INPUT["rain_storm"]), 5.0)
 
     def test_wind_text_as_in_training_archive(self):
-        self.assertEqual(_wind("3-4级转<3级"), "3-4级转")
-        self.assertEqual(_wind("<3级"), "")
-        self.assertEqual(_wind("<3级转3-4级"), "")
-        self.assertEqual(_wind("4-5级转3-4级"), "4-5级转3-4级")
+        self.assertEqual(_wind(INPUT["wind_change"]), INPUT["wind_prefix"])
+        self.assertEqual(_wind(INPUT["calm"]), "")
+        self.assertEqual(_wind(INPUT["calm_change"]), "")
+        self.assertEqual(_wind(INPUT["windy"]), INPUT["windy"])
 
     def test_weather_pages(self):
         d7 = parse_7d((ROOT / "tests/fixtures/weather_7d.html").read_text(encoding="utf-8"))
@@ -90,7 +101,7 @@ class Offline(unittest.TestCase):
         orig = weather_cn.search
         weather_cn.search = lambda *a, **k: (_ for _ in ()).throw(AssertionError("network used"))
         try:
-            place = service.locate("长沙", online=False)
+            place = service.locate(INPUT["changsha"], online=False)
             with self.assertRaises(LookupError):          # no cached code: clear error, no search
                 service.forecast(place, date(2020, 7, 15), download=False)
             _, issue, msgs = example()
@@ -105,25 +116,25 @@ class Offline(unittest.TestCase):
 
 class PlacesAndArchive(unittest.TestCase):
     def test_resolve(self):
-        p = Places().resolve("武汉")
+        p = Places().resolve(INPUT["wuhan"])
         self.assertEqual(p.station, "57494")
         self.assertEqual(p.rice_zone, "R2")
         self.assertEqual(len(p.kc), 12)
-        self.assertEqual(Places().resolve("武汉市").station, "57494")
+        self.assertEqual(Places().resolve(INPUT["wuhan_city"]).station, "57494")
 
     def test_place_table(self):
         p = Places().places
         self.assertTrue(p.lat.between(15, 54).all() and p.lon.between(73, 136).all())
         self.assertTrue((p.alt < 5000).all())
         self.assertFalse(p.name.str.contains(r"\s").any())
-        self.assertEqual(Places().resolve("南昌").station, "58606")   # exact name wins over 南昌县
+        self.assertEqual(Places().resolve(INPUT["nanchang"]).station, "58606")   # exact city name wins over county
         with self.assertRaises(LookupError):
-            Places().resolve("东乡")                                   # Jiangxi and Gansu
-        self.assertEqual(Places().resolve("东乡", "江西").station, "58618")
-        self.assertEqual(Places().resolve("东乡", "江西省").station, "58618")       # province suffix
-        self.assertEqual(Places().resolve("武汉", "湖北省").station, "57494")
-        self.assertEqual(Places().resolve("南昌市").station, "58606")              # 南昌市 -> 南昌, not 南昌县
-        self.assertNotEqual(Places().resolve("南昌县").station, "58606")
+            Places().resolve(INPUT["dongxiang"])                                   # Jiangxi and Gansu
+        self.assertEqual(Places().resolve(INPUT["dongxiang"], INPUT["jiangxi"]).station, "58618")
+        self.assertEqual(Places().resolve(INPUT["dongxiang"], INPUT["jiangxi_full"]).station, "58618")       # province suffix
+        self.assertEqual(Places().resolve(INPUT["wuhan"], INPUT["hubei_full"]).station, "57494")
+        self.assertEqual(Places().resolve(INPUT["nanchang_city"]).station, "58606")              # city suffix
+        self.assertNotEqual(Places().resolve(INPUT["nanchang_county"]).station, "58606")
 
     def test_custom_site_uses_nearest_rice_station(self):
         p = Places().make("x", "", 30.3, 112.2, 30.0, None)
@@ -148,7 +159,7 @@ class Forecast(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fc = Forecaster()
-        cls.place = Places().resolve("武汉")
+        cls.place = Places().resolve(INPUT["wuhan"])
 
     def test_forecast_table(self):
         _, issue, msgs = example()
@@ -186,10 +197,25 @@ class Forecast(unittest.TestCase):
         self.assertIsNone(build_sequence(self.place.model_station(), issue, bad))
 
     def test_cli_json(self):
-        out = Path(tempfile.mkdtemp()) / "fc.csv"
-        self.assertEqual(cli.main(["json", "--input", str(ROOT / "examples/example_messages.json"), "--out", str(out), "--lang", "en"]), 0)
-        self.assertTrue(out.exists())
-        self.assertEqual(cli.main(["forecast", "东乡", "--offline"]), 1)   # ambiguous name -> non-zero exit
+        out = archive.home() / "fc.csv"
+        args = ["json", "--input", str(ROOT / "examples/example_messages.json")]
+        console = StringIO()
+        with redirect_stdout(console):
+            self.assertEqual(cli.main(args + ["--out", str(out), "--lang", "en"]), 0)
+        self.assertIn("Wuhan Hubei", console.getvalue())
+        table = out.read_text(encoding="utf-8-sig")
+        self.assertIn("Wuhan", table)
+        self.assertNotRegex(table + console.getvalue(), r"[\u3400-\u9fff]")
+
+    def test_cli_default_language(self):
+        console = StringIO()
+        with redirect_stdout(console):
+            self.assertEqual(cli.main(["json", "--input", str(ROOT / "examples/example_messages.json")]), 0)
+        self.assertIn(INPUT["wuhan"], console.getvalue())
+
+    def test_ambiguous_location(self):
+        with redirect_stderr(StringIO()):
+            self.assertEqual(cli.main(["forecast", INPUT["dongxiang"], "--offline"]), 1)
 
 
 if __name__ == "__main__":

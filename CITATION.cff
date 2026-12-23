@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
-title: "rice-etc-forecast: seven-day reference and rice evapotranspiration forecasts from public weather forecasts"
+message: "Please cite this software when using the forecasts."
+title: "rice-etc-forecast: Seven-day forecasts of reference and rice evapotranspiration in China"
 version: 1.0.0
 license: MIT
 repository-code: "https://github.com/huakeji/rice-etc-forecast"

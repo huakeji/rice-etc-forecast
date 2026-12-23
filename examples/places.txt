@@ -1,4 +1,4 @@
-# one county or city per line / 每行一个县市
+# one county or city per line
 武汉
 江陵
 南昌

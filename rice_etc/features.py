@@ -19,12 +19,14 @@ from datetime import date, timedelta
 
 import numpy as np
 
+from .language import WEATHER
+
 N_LAGS = 6
 EMPTY = ("", "none", "nan", "0")
 
 
 def split_weather_text(text: str) -> list[str]:
-    normalized = text.replace("转", "|").replace("到", "|").replace("/", "|").replace("-", "|")
+    normalized = text.replace(WEATHER["change"], "|").replace(WEATHER["to"], "|").replace("/", "|").replace("-", "|")
     return [part.strip() for part in normalized.split("|") if part.strip()]
 
 
@@ -34,19 +36,19 @@ def rain_level(text: str) -> float:
         return float("nan")
     levels = []
     for token in split_weather_text(text):
-        if "特大暴雨" in token:
+        if WEATHER["extreme"] in token:
             levels.append(6.0)
-        elif "大暴雨" in token:
+        elif WEATHER["torrential"] in token:
             levels.append(5.0)
-        elif "暴雨" in token:
+        elif WEATHER["storm"] in token:
             levels.append(4.5)
-        elif "大雨" in token:
+        elif WEATHER["heavy"] in token:
             levels.append(4.0)
-        elif "中雨" in token:
+        elif WEATHER["moderate"] in token:
             levels.append(3.0)
-        elif "小雨" in token or "阵雨" in token or "雨" in token:
+        elif WEATHER["light"] in token or WEATHER["showers"] in token or WEATHER["rain"] in token:
             levels.append(2.0)
-        elif "雪" in token:
+        elif WEATHER["snow"] in token:
             levels.append(1.5)
         else:
             levels.append(0.0)

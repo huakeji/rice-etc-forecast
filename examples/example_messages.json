@@ -1,6 +1,6 @@
 [
  {
-  "note": "synthetic example messages for testing, not archived forecasts / 合成示例报文，仅用于测试，不是真实存档报文",
+  "note": "Synthetic forecast messages for offline tests.",
   "site": {
    "name": "武汉"
   },
@@ -506,7 +506,7 @@
   ]
  },
  {
-  "note": "synthetic example messages for testing, not archived forecasts / 合成示例报文，仅用于测试，不是真实存档报文",
+  "note": "Synthetic forecast messages for offline tests.",
   "site": {
    "name": "new_site",
    "lat": 30.6,

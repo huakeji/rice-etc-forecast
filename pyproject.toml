@@ -19,4 +19,4 @@ rice-etc = "rice_etc.cli:main"
 packages = ["rice_etc"]
 
 [tool.setuptools.package-data]
-rice_etc = ["data/*.csv", "model/*.json", "model/*.pt"]
+rice_etc = ["data/*.csv", "data/*.json", "model/*.json", "model/*.pt"]

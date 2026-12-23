@@ -1,0 +1,20 @@
+{
+  "clear": "晴",
+  "cloudy_light": "多云转小雨",
+  "rain_storm": "暴雨转大暴雨",
+  "wind_change": "3-4级转<3级",
+  "calm": "<3级",
+  "calm_change": "<3级转3-4级",
+  "windy": "4-5级转3-4级",
+  "changsha": "长沙",
+  "wuhan": "武汉",
+  "wuhan_city": "武汉市",
+  "nanchang": "南昌",
+  "dongxiang": "东乡",
+  "jiangxi": "江西",
+  "jiangxi_full": "江西省",
+  "hubei_full": "湖北省",
+  "nanchang_city": "南昌市",
+  "nanchang_county": "南昌县",
+  "wind_prefix": "3-4级转"
+}

@@ -1,13 +1,13 @@
-"""Command line / 命令行.
+"""Seven-day forecasts for counties and cities in China.
 
-  rice-etc forecast 江陵                  seven-day forecast for a county or city (downloads today's forecast)
-  rice-etc forecast 江陵 武汉 --out fc.csv several places, saved as CSV
-  rice-etc update --file places.txt       download and save today's forecasts only (run daily, e.g. from cron)
-  rice-etc search jiangling               look up places and weather.com.cn codes
-  rice-etc site --name 示范区 --lat 30.3 --lon 112.2 --alt 30 --code 101200802
-                                        a site outside the station list
-  rice-etc json --input messages.json     forecasts from your own messages (no download)
-Add --lang en for English output (default: Chinese).
+  rice-etc forecast wuhan --lang en
+  rice-etc forecast wuhan changsha --out fc.csv --lang en
+  rice-etc update --file examples/places.txt --lang en
+  rice-etc search wuhan --lang en
+  rice-etc site --name demo --lat 30.3 --lon 112.2 --alt 30 --code 101200802 --lang en
+  rice-etc json --input examples/example_messages.json --lang en
+
+The default output language is Chinese.
 """
 from __future__ import annotations
 
@@ -19,21 +19,32 @@ from datetime import date
 import pandas as pd
 
 from . import __version__, archive, service, weather_cn
-from .features import Message, Station
+from .features import Message
+from .language import ZH
+from .places import _prov
 
-COLS = {"zh": {"place": "地点", "issue_date": "发布日期", "lead": "预见期(天)", "valid_date": "预报日期", "eto": "ET0", "kc": "Kc",
-               "rice_season": "水稻季", "etc": "ETc"},
-        "en": {}}
+COLS = {"zh": ZH["columns"], "en": {}}
 TEXT = {
-    "zh": dict(place="地点", station="代表站", zone="稻作区", kcst="Kc 取自", km="公里", issues="可用往期报文", model="模型",
-               full="滞后融合模型（当期 + 往期报文）", cur="当期报文模型（尚无往期报文；每天运行 update 可提高精度）",
-               unit="单位：mm/d；ETc = Kc × ET0，为充分供水条件下的水稻需水量，不是灌水量；q05–q95 为 5%–95% 分位数。",
-               saved="已保存", unknown="未登录的天气/风力文字比例"),
+    "zh": ZH["labels"],
     "en": dict(place="Place", station="station", zone="rice zone", kcst="Kc from station", km="km", issues="earlier issues available",
                model="model", full="lag-fusion model (current + earlier issues)",
-               cur="current-issue model (no earlier issue yet; run `update` daily for better accuracy)",
-               unit="Units mm/d; ETc = Kc x ET0 is the requirement of a well-watered rice crop, not an irrigation amount; q05-q95 are quantiles.",
+               cur="current-issue model (run `update` daily to build the archive)",
+               unit="Units are mm/d. ETc = Kc x ETo gives crop water requirements under adequate water supply. q05-q95 are quantiles.",
                saved="saved", unknown="share of unknown weather/wind texts")}
+
+
+def _name(place, lang):
+    if lang == "zh":
+        return place.name
+    if place.name_en:
+        return place.name_en
+    if place.station and getattr(place, "weather_code", ""):
+        return place.weather_code
+    return place.name
+
+
+def _province(name, lang):
+    return ZH["province_names"].get(_prov(name), name) if lang == "en" else name
 
 
 def _header(df: pd.DataFrame, lang: str) -> str:
@@ -41,7 +52,7 @@ def _header(df: pd.DataFrame, lang: str) -> str:
     p = df.attrs.get("place")
     lines = []
     if p is not None:
-        lines.append(f"{t['place']}: {p.name} {p.province} ({p.lat:.2f}N, {p.lon:.2f}E, {p.alt:.0f} m) | {t['station']} {p.station or '-'} | "
+        lines.append(f"{t['place']}: {_name(p, lang)} {_province(p.province, lang)} ({p.lat:.2f}N, {p.lon:.2f}E, {p.alt:.0f} m) | {t['station']} {p.station or '-'} | "
                      f"{t['zone']} {p.rice_zone} | {t['kcst']} {p.kc_station} ({p.kc_distance_km:.0f} {t['km']})")
         lines += [f"  ! {n[lang] if isinstance(n, dict) else n}" for n in p.notes]
     lines.append(f"{t['issues']}: {df.attrs.get('earlier_issues', 0)}/6 | {t['model']}: "
@@ -58,7 +69,8 @@ def _show(df: pd.DataFrame, lang: str) -> str:
 def _places(a) -> list:
     names = list(a.places or [])
     if getattr(a, "file", None):
-        names += [l.strip() for l in open(a.file, encoding="utf-8") if l.strip() and not l.startswith("#")]
+        with open(a.file, encoding="utf-8") as stream:
+            names.extend(line.strip() for line in stream if line.strip() and not line.startswith("#"))
     return names
 
 
@@ -68,9 +80,9 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("forecast", "update"):
         s = sub.add_parser(name)
-        s.add_argument("places", nargs="*", help="county or city names, e.g. 江陵 武汉 (pinyin also works)")
+        s.add_argument("places", nargs="*", help="county or city names, e.g. wuhan changsha (Chinese names also work)")
         s.add_argument("--file", help="text file with one place per line")
-        s.add_argument("--province", help="province, if a name is ambiguous (e.g. 湖北)")
+        s.add_argument("--province", help="province in Chinese for ambiguous place names")
         s.add_argument("--lang", choices=["zh", "en"], default="zh")
         if name == "forecast":
             s.add_argument("--date", help="issue date YYYY-MM-DD of a saved forecast (implies --offline)")
@@ -79,6 +91,7 @@ def main(argv=None) -> int:
             s.add_argument("--out", help="save the table (.csv or .json)")
     s = sub.add_parser("search")
     s.add_argument("name")
+    s.add_argument("--lang", choices=["zh", "en"], default="zh")
     s = sub.add_parser("site")
     for k in ("name", "code"):
         s.add_argument(f"--{k}", required=True)
@@ -97,10 +110,13 @@ def main(argv=None) -> int:
     if a.cmd == "search":
         local = service.places().candidates(a.name)
         for r in local.itertuples():
-            print(f"{r.name}\t{r.province}\tstation {r.station}\t{r.lat:.2f}N {r.lon:.2f}E {r.alt:.0f} m\t{r.climate_zone}")
+            print(f"{_name(r, a.lang)}\t{_province(r.province, a.lang)}\tstation {r.station}\t{r.lat:.2f}N {r.lon:.2f}E {r.alt:.0f} m\t{r.climate_zone}")
         try:
             for h in weather_cn.search(a.name)[:10]:
-                print(f"{h['name']}\t{h['name_en']}\t{h['province']}\tweather.com.cn {h['code']}")
+                label = h["name_en"] or h["code"]
+                if a.lang == "zh":
+                    label = f"{h['name']}\t{label}"
+                print(f"{label}\t{_province(h['province'], a.lang)}\tweather.com.cn {h['code']}")
         except Exception as e:
             print("weather.com.cn search failed:", e, file=sys.stderr)
         return 0
@@ -111,7 +127,7 @@ def main(argv=None) -> int:
             try:
                 p = service.locate(n, a.province)
                 d = service.update(p)
-                print(f"{TEXT[a.lang]['saved']}: {p.name} {d} -> {archive.home()}")
+                print(f"{TEXT[a.lang]['saved']}: {_name(p, a.lang)} {d} -> {archive.home()}")
                 for note in p.notes:
                     print(f"  ! {note[a.lang] if isinstance(note, dict) else note}")
             except Exception as e:
@@ -133,15 +149,18 @@ def main(argv=None) -> int:
                 failed += 1
                 print(f"{n}: {e}", file=sys.stderr)
                 continue
+            df["place"] = _name(p, a.lang)
             print(_header(df, a.lang)); print(_show(df, a.lang)); print()
             tables.append(df)
     elif a.cmd == "site":
         p = service.custom_site(a.name, a.lat, a.lon, a.alt, a.code, a.zone)
         df = service.forecast(p, kc=service.read_kc(a.kc_file) if a.kc_file else None)
+        df["place"] = _name(p, a.lang)
         print(_header(df, a.lang)); print(_show(df, a.lang))
         tables.append(df)
     elif a.cmd == "json":
-        data = json.load(open(a.input, encoding="utf-8"))
+        with open(a.input, encoding="utf-8") as stream:
+            data = json.load(stream)
         for obj in data if isinstance(data, list) else [data]:
             s_ = obj["site"]
             if "name" in s_ and "lat" not in s_:
@@ -150,7 +169,8 @@ def main(argv=None) -> int:
                 p = service.custom_site(s_.get("name", "site"), s_["lat"], s_["lon"], s_["alt"], "", s_.get("zone"))
             msgs = {date.fromisoformat(m["date"]): Message(m["weather"], m["high"], m["low"], m["wind"]) for m in obj["messages"]}
             df = service.forecaster().forecast(p.model_station(), date.fromisoformat(obj["issue_date"]), msgs, kc=p.kc)
-            df.insert(0, "place", p.name); df.attrs.update(place=p)
+            df.insert(0, "place", _name(p, a.lang))
+            df.attrs.update(place=p)
             print(_header(df, a.lang)); print(_show(df, a.lang)); print()
             tables.append(df)
     if tables:

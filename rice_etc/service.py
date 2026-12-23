@@ -10,6 +10,7 @@ import pandas as pd
 
 from . import archive, weather_cn
 from .places import Place, Places
+from .language import ZH
 from .predict import Forecaster
 
 _places: Places | None = None
@@ -74,7 +75,7 @@ def weather_code(place: Place, online: bool = True) -> str:
 
 
 def locate(name: str, province: str | None = None, online: bool = True) -> Place:
-    """Chinese name of a county or city (with or without 县/市/区), or its pinyin (e.g. "jiangling").
+    """Chinese name of a county or city (with or without an administrative suffix), or its pinyin (e.g. "jiangling").
     online=False resolves from the station list and the local cache only."""
     P = places()
     try:
@@ -91,9 +92,9 @@ def locate(name: str, province: str | None = None, online: bool = True) -> Place
         if cached:
             name = keys[0].split("/")[-1]
             p = P.resolve(cached["seat"], cached["province"])
-            p.notes.append(dict(zh=f"{name} 没有本地气象站，使用 {p.name} 站的坐标、海拔和气候区",
-                                en=f"{name} has no station of its own; coordinates, altitude and climate zone of {p.name} are used"))
-            p.name, p.weather_code = name, cached["code"]
+            p.notes.append(dict(zh=ZH["notes"]["seat"].format(name, p.name),
+                                en=f"Using the coordinates, elevation and climate zone of {p.name_en} station ({p.station})."))
+            p.name, p.weather_code, p.name_en = name, cached["code"], cached.get("name_en", "")
             return p
         raise KeyError(f"{name}: not in the station list (offline)")
     hits = weather_cn.search(name)
@@ -117,9 +118,10 @@ def locate(name: str, province: str | None = None, online: bool = True) -> Place
                 p = P.resolve(seat["name"], seat["province"])
             except (KeyError, LookupError):
                 continue
-            p.notes.append(dict(zh=f"{h['name']} 没有本地气象站，使用 {p.name} 站的坐标、海拔和气候区",
-                                en=f"{h['name']} has no station of its own; coordinates, altitude and climate zone of {p.name} are used"))
-            _save_seat(h["name"], p.name, p.province, h["code"])
+            p.notes.append(dict(zh=ZH["notes"]["seat"].format(h['name'], p.name),
+                                en=f"Using the coordinates, elevation and climate zone of {p.name_en} station ({p.station})."))
+            _save_seat(h["name"], p.name, p.province, h["code"], h.get("name_en", ""))
+            p.name_en = h.get("name_en", "")
             p.name, p.weather_code = h["name"], h["code"]
             return p
     raise KeyError(f"{name}: not in the station list; give the coordinates with --lat --lon --alt and a weather.com.cn code with --code")
@@ -134,10 +136,10 @@ def _seat_cache() -> dict:
         return {}
 
 
-def _save_seat(county: str, seat: str, province: str, code: str) -> None:
+def _save_seat(county: str, seat: str, province: str, code: str, name_en: str = "") -> None:
     from .places import _prov
     c = _seat_cache()
-    c[f"{_prov(province)}/{county}"] = dict(seat=seat, province=province, code=code)
+    c[f"{_prov(province)}/{county}"] = dict(seat=seat, province=province, code=code, name_en=name_en)
     p = archive.home() / "seats.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
@@ -162,8 +164,8 @@ def update(place: Place, issue: date | None = None) -> date:
     issue, msg = weather_cn.fetch_message(code, issue)
     archive.save(code, issue, msg)
     if len(msg.weather) < 15:
-        place.notes.append(dict(zh="15 天页暂时不可用，只保存了前 7 天（不影响当天预报）",
-                                en="15-day page unavailable; only days 1-7 saved (today's forecast is unaffected)"))
+        place.notes.append(dict(zh=ZH["notes"]["seven"],
+                                en="15-day page unavailable. Saved days 1 to 7."))
     return issue
 
 
