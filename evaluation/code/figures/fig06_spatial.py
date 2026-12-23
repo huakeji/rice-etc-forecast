@@ -22,7 +22,7 @@ pos = [plt.get_cmap("RdBu_r")(v) for v in np.linspace(0.56, 0.97, 9)]
 cm_gain = ListedColormap(neg[1:] + pos[:-1]); cm_gain.set_under(neg[0]); cm_gain.set_over(pos[-1])
 
 fig = plt.figure(figsize=(S.W2, 86 * S.MM))
-specs = [("a", st.rmse_tlag.values, b_rmse, cm_rmse, f"RMSE of {S.ET0} ({S.UNIT})", 0.005),
+specs = [("a", st.rmse_transformer_lag.values, b_rmse, cm_rmse, f"RMSE of {S.ET0} ({S.UNIT})", 0.005),
          ("b", st.impr_vs_gru_pct.values, b_gain, cm_gain, "Relative RMSE reduction vs GRU (%)", 0.505)]
 for lab, v, bounds, cmap, clabel, x0 in specs:
     norm = BoundaryNorm(bounds, cmap.N)

@@ -24,7 +24,7 @@ CURRENT=['Transformer','GRU','MLP','CBM','HGB','PMT-cal','HS-cal']
 LAG=['Transformer+lag','GRU+lag','MLP+lag','CBM+lag','HGB+lag']
 LABEL={'Transformer':'Transformer','Transformer+lag':'Transformer+lag'}
 def label(m):return LABEL.get(m,m)
-def family(m):return 'Transformer+lag' if m.startswith('Transformer+lag') else m.removesuffix('+lag')
+def family(m):return 'Transformer+lag' if m.startswith('Transformer') else m.removesuffix('+lag')
 
 fig=plt.figure(figsize=(S.W2,184*S.MM))
 plotted=[]

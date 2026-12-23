@@ -29,7 +29,8 @@ def tree(y,name,key):
  P=pd.read_parquet(V/f'baselines/y{y}/pred_{name}.parquet');W=P.pivot_table(index=['station','origin'],columns='lead',values='pred')
  W.index=W.index.set_levels([W.index.levels[0].astype(str),W.index.levels[1].astype(str)]);return W.reindex(key).to_numpy(float)
 ST,OR,Y=keyset(2020);key=pd.MultiIndex.from_arrays([ST,OR]);N=len(ST);role=ROLE.role.reindex(ST).to_numpy();zone=ROLE.rice_zone.reindex(ST).to_numpy()
-G={m.upper():[deep(f'formal/{m}_y2020_s{s}',key,Y) for s in SEEDS] for m in ('tlag','gru','cbm','mlp')}
+NAME={'tlag':'Transformer+lag'}
+G={NAME.get(m,m.upper()):[deep(f'formal/{m}_y2020_s{s}',key,Y) for s in SEEDS] for m in ('tlag','gru','cbm','mlp')}
 for t in ('HGB','PMT-cal','HS-cal'):G[t]=[tree(2020,t,key)]
 SE={g:np.mean([(p-Y)**2 for p in P],0) for g,P in G.items()};ok=np.isfinite(Y)&np.all([np.isfinite(v) for v in SE.values()],0)
 SUB={'train':role=='train','holdout':role=='holdout','all':np.ones(N,bool)}
@@ -117,7 +118,7 @@ pd.DataFrame(R).round(5).to_csv(OUT/'ci_etc.csv',index=False)
 
 def run_se(model,way,y=2020):
  out=np.full((N,7),np.nan)
- if way=='national':return [(p-Y)**2 for p in G[model.upper()]]
+ if way=='national':return [(p-Y)**2 for p in G[NAME.get(model,model.upper())]]
  if model=='hgb':
   P=pd.read_parquet(V/f'e6/hgb_zone/y{y}/pred_HGB_zone.parquet');W_=P.pivot_table(index=['station','origin'],columns='lead',values='pred')
   W_.index=W_.index.set_levels([W_.index.levels[0].astype(str),W_.index.levels[1].astype(str)]);return [(W_.reindex(key).to_numpy(float)-Y)**2]
@@ -137,25 +138,25 @@ for mdl in ([] if os.environ.get('SKIP_E6') else ('tlag','gru','mlp','cbm','hgb'
    Q=np.repeat(SUB[sr][:,None],7,1)&okc;dd[w,sr]=rmse_ci_seeds(Sx[Q],[e[Q] for e in SS[w]],seed=50+k)
  for w in WS[1:]:
   for sr in ('train','holdout'):
-   d=dd[w,sr][3]-dd['national',sr][3];D.append(dict(model=mdl,diff=f'{w}-national',stations=sr,d=dd[w,sr][0]-dd['national',sr][0],lo=ci(d)[0],hi=ci(d)[1]))
+   d=dd[w,sr][3]-dd['national',sr][3];D.append(dict(model=NAME.get(mdl,mdl),diff=f'{w}-national',stations=sr,d=dd[w,sr][0]-dd['national',sr][0],lo=ci(d)[0],hi=ci(d)[1]))
  for way in WS:
   s_=SS[way];okw=ok&np.all([np.isfinite(e) for e in s_],0);draws={};pt={}
   for k,sr in enumerate(('train','holdout')):
    Q=np.repeat(SUB[sr][:,None],7,1)&okw;r,lo,hi,d=rmse_ci_seeds(Sx[Q],[e[Q] for e in s_],seed=20+k);draws[sr]=d;pt[sr]=r
-   R.append(dict(model=mdl,way=way,stations=sr,zone='all',rmse=r,lo=lo,hi=hi))
+   R.append(dict(model=NAME.get(mdl,mdl),way=way,stations=sr,zone='all',rmse=r,lo=lo,hi=hi))
   tl=(draws['holdout']/draws['train']-1)*100
   hq=np.repeat(SUB['holdout'][:,None],7,1)&okw;tq=np.repeat(SUB['train'][:,None],7,1)&okw
-  T.append(dict(model=mdl,way=way,tl_pct=float((pt['holdout']/pt['train']-1)*100),lo=ci(tl)[0],hi=ci(tl)[1]))
+  T.append(dict(model=NAME.get(mdl,mdl),way=way,tl_pct=float((pt['holdout']/pt['train']-1)*100),lo=ci(tl)[0],hi=ci(tl)[1]))
   if mdl=='tlag':
    for z_ in sorted(ROLE.rice_zone.unique()):
     for k,sr in enumerate(('train','holdout')):
      Q=np.repeat((SUB[sr]&(zone==z_))[:,None],7,1)&okw;r,lo,hi,_=rmse_ci_seeds(Sx[Q],[e[Q] for e in s_],seed=30+k)
-     R.append(dict(model=mdl,way=way,stations=sr,zone=z_,rmse=r,lo=lo,hi=hi))
+     R.append(dict(model=NAME.get(mdl,mdl),way=way,stations=sr,zone=z_,rmse=r,lo=lo,hi=hi))
 pd.DataFrame(R).round(5).to_csv(OUT/'ci_transfer.csv',index=False);pd.DataFrame(T).round(4).to_csv(OUT/'ci_transfer_loss.csv',index=False);pd.DataFrame(D).round(5).to_csv(OUT/'ci_transfer_diff.csv',index=False)
 
 R=[]
 for y in (2018,2019,2020):
- s_,o_,y_=keyset(y);k_=pd.MultiIndex.from_arrays([s_,o_]);P={m.upper():[(deep(f'formal/{m}_y{y}_s{s}',k_,y_)-y_)**2 for s in SEEDS] for m in ('tlag','gru','cbm','mlp')}
+ s_,o_,y_=keyset(y);k_=pd.MultiIndex.from_arrays([s_,o_]);P={NAME.get(m,m.upper()):[(deep(f'formal/{m}_y{y}_s{s}',k_,y_)-y_)**2 for s in SEEDS] for m in ('tlag','gru','cbm','mlp')}
  for t in ('HGB','PMT-cal','HS-cal'):P[t]=[(tree(y,t,k_)-y_)**2]
  Sy=np.repeat(s_[:,None],7,1)
  for g,v in P.items():m_=np.all([np.isfinite(e) for e in v],0)&np.isfinite(y_);r,lo,hi,_=rmse_ci_seeds(Sy[m_],[e[m_] for e in v],seed=40);R.append(dict(year=y,model=g,rmse=r,lo=lo,hi=hi))

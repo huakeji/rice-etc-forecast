@@ -25,7 +25,8 @@ for m in ("tlag", "gru", "mlp", "cbm"):
     e = np.mean([p["prediction"] for p in P], 0) - P[0]["target"]; o = P[0]["origin"].astype("datetime64[D]")
     mon = pd.DatetimeIndex((o[:, None] + np.arange(7)).ravel()).month
     b = pd.Series(e.ravel()).groupby(mon).mean().reindex(range(1, 13))
-    bx.plot(b.index, b.values, color=S.MODEL_COL[m.upper()], marker=S.MODEL_MK[m.upper()], ms=3, lw=1.0, label="Transformer+lag" if m == "tlag" else m.upper())
+    name = "Transformer+lag" if m == "tlag" else m.upper()
+    bx.plot(b.index, b.values, color=S.MODEL_COL[name], marker=S.MODEL_MK[name], ms=3, lw=1.0, label=name)
     print(m, "2018 May-Sep bias", b.loc[5:9].round(2).tolist())
 bx.axhline(0, color="#999999", lw=0.4); bx.set_xticks(range(1, 13)); bx.set_xlabel("Target month (2018)")
 bx.set_ylabel(f"Mean bias ({S.UNIT})"); bx.legend(loc="upper left", fontsize=6.3, ncol=2)

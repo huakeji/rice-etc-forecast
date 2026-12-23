@@ -7,7 +7,7 @@ import numpy as np, pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-d = pd.read_csv(os.path.join(S.M, "hpsearch.csv")); d["model"] = d.model.str.upper()
+d = pd.read_csv(os.path.join(S.M, "hpsearch.csv")); d["model"] = d.model.where(d.model == "Transformer+lag", d.model.str.upper())
 fz = pd.read_csv(os.path.join(S.M, "frozen.csv")).set_index("model")
 order = ["Transformer+lag", "GRU", "MLP", "CBM"]
 fig, axs = plt.subplots(1, 2, figsize=(S.W15, 66 * S.MM), gridspec_kw=dict(width_ratios=[1.3, 1]))

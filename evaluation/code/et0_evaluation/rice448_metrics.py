@@ -14,10 +14,13 @@ def tree(name):
  P=pd.read_parquet(V/f'baselines/y2020/pred_{name}.parquet');W=P.pivot_table(index=['station','origin'],columns='lead',values='pred');W.index=W.index.set_levels([W.index.levels[0].astype(str),W.index.levels[1].astype(str)])
  return W.reindex(key).to_numpy(float)
 G={}
-for m in ('tlag','gru','cbm','mlp'):G[m.upper()]=[deep(f'formal/{m}_y2020_s{s}') for s in SEEDS]
+NAME={'tlag':'Transformer+lag'}
+MECH={'mean':'Transformer+lag (equal-weight pooling)','recency':'Transformer+lag (recency pooling)',
+      'noage':'Transformer+lag (no issue-age embedding)','norev':'Transformer+lag (no revision features)'}
+for m in ('tlag','gru','cbm','mlp'):G[NAME.get(m,m.upper())]=[deep(f'formal/{m}_y2020_s{s}') for s in SEEDS]
 G['Transformer']=[deep(f'e3/tlag_cur_y2020_s{s}') for s in SEEDS]
 for m in ('gru','cbm','mlp'):G[m.upper()+'+lag']=[deep(f'e3/{m}_lag_y2020_s{s}') for s in SEEDS]
-for v in ('mean','recency','noage','norev'):G['Transformer+lag-'+v]=[deep(f'e3mech/tlag_{v}_s{s}') for s in SEEDS]
+for v,name in MECH.items():G[name]=[deep(f'e3mech/tlag_{v}_s{s}') for s in SEEDS]
 for t in ('HGB','HGB+lag','HS-cal','PMT-cal','PMT'):G[t]=[tree(t)]
 
 lab={}
@@ -65,7 +68,7 @@ def diff(a,b,q,cols):
  sa=np.bincount(bl,SE[a][q][:,cols].sum(1),nb);sb=np.bincount(bl,SE[b][q][:,cols].sum(1),nb);n=np.bincount(bl,ok[q][:,cols].sum(1),nb)
  W=rng.multinomial(nb,np.ones(nb)/nb,size=B);d=np.sqrt(W@sa/(W@n))-np.sqrt(W@sb/(W@n))
  return np.sqrt(sa.sum()/n.sum())-np.sqrt(sb.sum()/n.sum()),np.percentile(d,2.5),np.percentile(d,97.5),nb
-PAIRS=[(m,'Transformer+lag') for m in ('GRU','CBM','MLP','HGB','HGB+lag','HS-cal','PMT-cal','PMT')]+[('Transformer','Transformer+lag'),('GRU','GRU+lag'),('CBM','CBM+lag'),('MLP','MLP+lag'),('HGB','HGB+lag')]+[('Transformer+lag-'+v,'Transformer+lag') for v in ('mean','recency','noage','norev')]
+PAIRS=[(m,'Transformer+lag') for m in ('GRU','CBM','MLP','HGB','HGB+lag','HS-cal','PMT-cal','PMT')]+[('Transformer','Transformer+lag'),('GRU','GRU+lag'),('CBM','CBM+lag'),('MLP','MLP+lag'),('HGB','HGB+lag')]+[(name,'Transformer+lag') for name in MECH.values()]
 dr=[]
 for a,b in PAIRS:
  for sr in ('train','holdout'):
@@ -73,11 +76,11 @@ for a,b in PAIRS:
    d,lo,hi,nb=diff(a,b,SUB[sr],cols);dr.append(dict(a=a,b=b,stations=sr,leads=lg,rmse_a_minus_b=d,lo95=lo,hi95=hi,blocks=nb))
 DR=pd.DataFrame(dr)
 
-for v in ('mean','recency','noage','norev'):
+for name in MECH.values():
  for sr in ('train','holdout'):
   for lg in ('1-7','1-3','4-7'):
    g=lambda a:DR[(DR.a==a)&(DR.b=='Transformer+lag')&(DR.stations==sr)&(DR.leads==lg)].rmse_a_minus_b.iloc[0]
-   DR.loc[(DR.a=='Transformer+lag-'+v)&(DR.stations==sr)&(DR.leads==lg),'gain_kept']=(g('Transformer')-g('Transformer+lag-'+v))/g('Transformer')
+   DR.loc[(DR.a==name)&(DR.stations==sr)&(DR.leads==lg),'gain_kept']=(g('Transformer')-g(name))/g('Transformer')
 DR.round(5).to_csv(OUT/'diff.csv',index=False)
 T=M[M.lead=='1-7'].pivot_table(index='model',columns='stations',values='rmse')
 (OUT/'summary.json').write_text(json.dumps(dict(fold=2020,samples=int(N*7),model_samples=int(ok.sum()),skill_samples=int(okr.sum()),

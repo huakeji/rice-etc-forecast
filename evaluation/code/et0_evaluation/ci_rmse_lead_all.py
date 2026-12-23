@@ -25,7 +25,8 @@ def deep(d):
 def tree(name):
     P = pd.read_parquet(V/f'baselines/y2020/pred_{name}.parquet'); W = P.pivot_table(index=['station', 'origin'], columns='lead', values='pred')
     W.index = W.index.set_levels([W.index.levels[0].astype(str), W.index.levels[1].astype(str)]); return W.reindex(key).to_numpy(float)
-G = {m.upper(): [deep(f'formal/{m}_y2020_s{s}') for s in SEEDS] for m in ('tlag', 'gru', 'cbm', 'mlp')}
+NAME = {'tlag': 'Transformer+lag'}
+G = {NAME.get(m, m.upper()): [deep(f'formal/{m}_y2020_s{s}') for s in SEEDS] for m in ('tlag', 'gru', 'cbm', 'mlp')}
 for t in ('HGB', 'PMT-cal', 'HS-cal', 'HGB+lag'): G[t] = [tree(t)]
 G['Transformer'] = [deep(f'e3/tlag_cur_y2020_s{s}') for s in SEEDS]
 for m in ('gru', 'cbm', 'mlp'): G[m.upper()+'+lag'] = [deep(f'e3/{m}_lag_y2020_s{s}') for s in SEEDS]
